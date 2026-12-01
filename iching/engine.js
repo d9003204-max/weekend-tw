@@ -178,60 +178,63 @@
 
   // 旺衰評估（月建、日辰、旬空、動變）
   function evaluate(l, cal, lines, isFu) {
-    const tags = [];
+    const tags = [], parts = [], ctags = [];
     let score = 0;
+    const add = (t, d) => { tags.push(t); if (d) { score += d; parts.push({ label: t, d }); } };
+    const cadd = (t, d) => { ctags.push(t); if (d) { score += d; parts.push({ label: "變爻" + t, d }); } };
     const mWx = BRANCH_WX[cal.monthBranch], dWx = BRANCH_WX[cal.dayBranch];
     // 月令
-    if (l.branch === cal.monthBranch) { tags.push("臨月建"); score += 2.5; }
-    else if (chong(cal.monthBranch, l.branch)) { tags.push("月破"); score -= 3; l.yuepo = true; }
-    else if (mWx === l.wx) { tags.push("月令比旺"); score += 2; }
-    else if (sheng(mWx, l.wx)) { tags.push("得月生(相)"); score += 1; }
-    else if (sheng(l.wx, mWx)) { tags.push("休於月"); score -= 0.5; }
-    else if (ke(l.wx, mWx)) { tags.push("囚於月"); score -= 1; }
-    else if (ke(mWx, l.wx)) { tags.push("月克(死)"); score -= 2; }
+    if (l.branch === cal.monthBranch) { add("臨月建", 2.5); }
+    else if (chong(cal.monthBranch, l.branch)) { add("月破", -3); l.yuepo = true; }
+    else if (mWx === l.wx) { add("月令比旺", 2); }
+    else if (sheng(mWx, l.wx)) { add("得月生(相)", 1); }
+    else if (sheng(l.wx, mWx)) { add("休於月", -0.5); }
+    else if (ke(l.wx, mWx)) { add("囚於月", -1); }
+    else if (ke(mWx, l.wx)) { add("月克(死)", -2); }
     if (he(cal.monthBranch, l.branch)) tags.push("月合");
     // 日辰
-    if (l.branch === cal.dayBranch) { tags.push("臨日辰"); score += 2; }
-    else if (dWx === l.wx) { tags.push("日扶"); score += 1; }
-    else if (sheng(dWx, l.wx)) { tags.push("日生"); score += 1; }
-    else if (ke(dWx, l.wx)) { tags.push("日克"); score -= 1; }
-    else if (sheng(l.wx, dWx)) { tags.push("洩於日"); score -= 0.5; }
+    if (l.branch === cal.dayBranch) { add("臨日辰", 2); }
+    else if (dWx === l.wx) { add("日扶", 1); }
+    else if (sheng(dWx, l.wx)) { add("日生", 1); }
+    else if (ke(dWx, l.wx)) { add("日克", -1); }
+    else if (sheng(l.wx, dWx)) { add("洩於日", -0.5); }
     if (he(cal.dayBranch, l.branch)) tags.push("日合");
-    if (CHANGSHENG[l.wx] === cal.dayBranch) { tags.push("長生於日"); score += 0.5; }
-    if (MU[l.wx] === cal.dayBranch) { tags.push("入日墓"); score -= 0.5; l.mu = true; }
-    if (JUE[l.wx] === cal.dayBranch) { tags.push("絕於日"); score -= 1; }
+    if (CHANGSHENG[l.wx] === cal.dayBranch) { add("長生於日", 0.5); }
+    if (MU[l.wx] === cal.dayBranch) { add("入日墓", -0.5); l.mu = true; }
+    if (JUE[l.wx] === cal.dayBranch) { add("絕於日", -1); }
     if (chong(cal.dayBranch, l.branch) && !l.yuepo) {
       if (l.moving) tags.push("動逢日沖(沖散)");
       else if (score > 0) { tags.push("暗動"); l.andong = true; }
-      else { tags.push("日破"); score -= 1; }
+      else { add("日破", -1); }
     }
     // 旬空
     if (cal.kong.includes(l.branch)) {
       l.kong = true;
       if (l.moving || score > 0) tags.push("旬空(動或旺為假空，出空填實可用)");
-      else { tags.push("旬空(衰而空為真空)"); score -= 1.5; }
+      else { add("旬空(衰而空為真空)", -1.5); }
     }
     // 動變
     if (!isFu && l.moving && l.change) {
-      const c = l.change, ctags = [];
-      if (sheng(c.wx, l.wx)) { ctags.push("回頭生"); score += 1.5; }
-      else if (ke(c.wx, l.wx)) { ctags.push("回頭克"); score -= 2; }
+      const c = l.change;
+      if (sheng(c.wx, l.wx)) { cadd("回頭生", 1.5); }
+      else if (ke(c.wx, l.wx)) { cadd("回頭克", -2); }
       else if (c.wx === l.wx) {
-        if (JIN[l.branch] === c.branch) { ctags.push("化進神"); score += 1; }
-        else if (JIN[c.branch] === l.branch) { ctags.push("化退神"); score -= 1; }
+        if (JIN[l.branch] === c.branch) { cadd("化進神", 1); }
+        else if (JIN[c.branch] === l.branch) { cadd("化退神", -1); }
         else ctags.push("化比和");
-      } else if (sheng(l.wx, c.wx)) { ctags.push("化洩"); score -= 0.5; }
+      } else if (sheng(l.wx, c.wx)) { cadd("化洩", -0.5); }
       else ctags.push("化出所克之爻");
       if (c.branch === l.branch) ctags.push("伏吟");
       if (chong(c.branch, l.branch)) ctags.push("反吟(化沖)");
-      if (cal.kong.includes(c.branch)) { ctags.push("化空"); score -= 0.5; }
-      if (chong(cal.monthBranch, c.branch)) { ctags.push("化月破"); score -= 1; }
-      if (MU[l.wx] === c.branch) { ctags.push("化墓"); score -= 0.5; }
-      if (JUE[l.wx] === c.branch) { ctags.push("化絕"); score -= 1; }
-      if (CHANGSHENG[l.wx] === c.branch) { ctags.push("化長生"); score += 0.5; }
+      if (cal.kong.includes(c.branch)) { cadd("化空", -0.5); }
+      if (chong(cal.monthBranch, c.branch)) { cadd("化月破", -1); }
+      if (MU[l.wx] === c.branch) { cadd("化墓", -0.5); }
+      if (JUE[l.wx] === c.branch) { cadd("化絕", -1); }
+      if (CHANGSHENG[l.wx] === c.branch) { cadd("化長生", 0.5); }
       l.changeTags = ctags;
     }
     l.tags = tags;
+    l.parts = parts;
     l.score = Math.round(score * 10) / 10;
     l.strength = score >= 2 ? "旺" : score >= 0.5 ? "偏旺" : score > -1 ? "平" : score > -2.5 ? "偏衰" : "衰";
   }
@@ -278,7 +281,7 @@
     }
     const notes = [];
     const result = { yongName, yong, viaFu, cands, notes };
-    if (!yong) { notes.push("卦中與伏神皆未見用神，事情難以著力。"); result.verdict = "難斷"; return result; }
+    if (!yong) { notes.push("卦中與伏神皆未見用神，事情難以著力。"); result.verdict = "難斷"; result.score = -3; result.factors = [{ group: "用神", label: "卦中與伏神皆無用神", d: -3 }]; result.probability = toProbability(-3); return result; }
 
     const ywx = yong.wx;
     const yuanWx = (ywx + 4) % 5, jiWx = (ywx + 3) % 5, chouWx = (ywx + 2) % 5;
@@ -287,15 +290,21 @@
     result.yuanWx = WX[yuanWx]; result.jiWx = WX[jiWx]; result.chouWx = WX[chouWx];
     result.yuan = yuan; result.ji = ji;
 
-    let s = yong.score;
-    const who = (viaFu ? "伏神" : "") + yong.liuqin + (yong.gz ? yong.gz : "") + (yong.wxName ? yong.wxName : "");
+    // 每一項影響因素都記錄加減分，最後換算成機率
+    const factors = [];
+    let s = 0;
+    const F = (group, label, d) => { s += d; factors.push({ group, label, d }); };
+    const yname = `用神${yong.liuqin}${yong.gz}`;
+    (yong.parts || []).forEach(p => F("用神旺衰", `${yname} ${p.label}`, p.d));
+    if (!(yong.parts || []).length) F("用神旺衰", `${yname} 無明顯生扶或克害`, 0);
     notes.push(`用神取「${yongName}」：${viaFu ? `本卦不現，伏於${yong.fei.label}${yong.fei.liuqin}${yong.fei.gz}之下的` : `${yong.label}`}${yong.liuqin}${yong.gz}${yong.wxName}，${yong.strength}（${yong.tags.join("、") || "無特殊"}）。`);
     if (viaFu) {
       const fei = yong.fei;
-      if (ke(fei.wx, yong.wx)) { notes.push("飛神克伏神，用神受壓不易出現。"); s -= 1; }
-      else if (sheng(fei.wx, yong.wx)) { notes.push("飛神生伏神，伏神得助，有出現之機。"); s += 0.5; }
+      F("伏神", "用神不現（伏藏）", -0.5);
+      if (ke(fei.wx, yong.wx)) { notes.push("飛神克伏神，用神受壓不易出現。"); F("伏神", "飛神克伏神", -1); }
+      else if (sheng(fei.wx, yong.wx)) { notes.push("飛神生伏神，伏神得助，有出現之機。"); F("伏神", "飛神生伏神", 0.5); }
       if (yong.score > 0) notes.push("伏神旺相，待沖飛、值日或飛神空破時可出。");
-      else { notes.push("伏神衰弱，難以引出。"); s -= 0.5; }
+      else { notes.push("伏神衰弱，難以引出。"); F("伏神", "伏神衰弱難出", -0.5); }
     }
     if (yong.moving && yong.changeTags) notes.push(`用神發動，${yong.changeTags.join("、")}。`);
     if (yong.andong) notes.push("用神暗動，事情暗中已有變化。");
@@ -305,38 +314,46 @@
     movYuan.forEach(l => {
       const ok = l.score > -1 && !l.yuepo;
       notes.push(`原神${l.liuqin}${l.gz}（${l.label}）發動${ok ? "，生扶用神，有助力" : "，但本身衰破，生力有限"}。`);
-      s += ok ? 1.5 : 0.5;
+      F("原神忌神", `原神${l.liuqin}${l.gz}發動${ok ? "生用" : "（衰破）"}`, ok ? 1.5 : 0.5);
     });
     movJi.forEach(l => {
       const strong = l.score > -1 && !l.yuepo;
       notes.push(`忌神${l.liuqin}${l.gz}（${l.label}）發動${strong ? "，克害用神，須防阻礙" : "，但忌神衰破，威脅較小"}。`);
-      s -= strong ? 2 : 0.5;
+      F("原神忌神", `忌神${l.liuqin}${l.gz}發動${strong ? "克用" : "（衰破）"}`, strong ? -2 : -0.5);
     });
-    if (movYuan.length && movJi.length) notes.push("原神、忌神同動：忌神生原神、原神生用神，形成接續相生，反主有救。"), s += 1.5;
+    if (movYuan.length && movJi.length) { notes.push("原神、忌神同動：忌神生原神、原神生用神，形成接續相生，反主有救。"); F("原神忌神", "原忌同動，接續相生", 1.5); }
     const movChou = chou.filter(l => l.moving);
-    if (movChou.length && !movJi.length) notes.push("仇神發動，克制原神，間接不利。"), s -= 0.5;
+    if (movChou.length && !movJi.length) { notes.push("仇神發動，克制原神，間接不利。"); F("原神忌神", "仇神發動", -0.5); }
 
     // 世應
     const shiL = L[chart.shi], yingL = L[chart.ying];
-    if (sheng(yingL.wx, shiL.wx)) notes.push("應生世：對方或環境對我有利。");
-    else if (ke(yingL.wx, shiL.wx)) notes.push("應克世：對方或環境對我不利，須防阻力。");
+    if (sheng(yingL.wx, shiL.wx)) { notes.push("應生世：對方或環境對我有利。"); F("世應", "應生世", 0.5); }
+    else if (ke(yingL.wx, shiL.wx)) { notes.push("應克世：對方或環境對我不利，須防阻力。"); F("世應", "應克世", -0.5); }
     else if (sheng(shiL.wx, yingL.wx)) notes.push("世生應：我方付出較多。");
-    else if (ke(shiL.wx, yingL.wx)) notes.push("世克應：我方較能掌控局面。");
+    else if (ke(shiL.wx, yingL.wx)) { notes.push("世克應：我方較能掌控局面。"); F("世應", "世克應", 0.3); }
     else notes.push("世應比和：雙方立場相近。");
-    if (shiL.kong) notes.push("世爻旬空：自身意願不足、心中猶豫，或事情暫時無法著力。");
-    if (yingL.kong) notes.push("應爻旬空：對方意向不明或態度消極。");
+    if (shiL.kong) { notes.push("世爻旬空：自身意願不足、心中猶豫，或事情暫時無法著力。"); F("世應", "世爻旬空", -0.5); }
+    if (yingL.kong) { notes.push("應爻旬空：對方意向不明或態度消極。"); F("世應", "應爻旬空", -0.3); }
 
-    if (chart.sixChong) notes.push("本卦為六沖卦：事多散渙、難以長久，近事則速決。"), s -= 0.5;
-    if (chart.sixHe) notes.push("本卦為六合卦：事情易於和合成就。"), s += 0.5;
-    if (chart.bian && chart.bianChong && chart.sixHe) notes.push("六合變六沖：先合後散，始成終敗。"), s -= 1;
-    if (chart.bian && chart.bianHe && chart.sixChong) notes.push("六沖變六合：先散後聚，先難後易。"), s += 1;
+    if (chart.sixChong) { notes.push("本卦為六沖卦：事多散渙、難以長久，近事則速決。"); F("卦象", "六沖卦", -0.5); }
+    if (chart.sixHe) { notes.push("本卦為六合卦：事情易於和合成就。"); F("卦象", "六合卦", 0.5); }
+    if (chart.bian && chart.bianChong && chart.sixHe) { notes.push("六合變六沖：先合後散，始成終敗。"); F("卦象", "六合變六沖", -1); }
+    if (chart.bian && chart.bianHe && chart.sixChong) { notes.push("六沖變六合：先散後聚，先難後易。"); F("卦象", "六沖變六合", 1); }
     if (!chart.hasMove) notes.push("六爻安靜：事情暫無大變動，以用神旺衰與日月為主要依據。");
     if (chart.moving.filter(Boolean).length >= 4) notes.push("動爻甚多：局勢紛亂、變數大，宜以變卦為歸結。");
 
     result.score = Math.round(s * 10) / 10;
+    result.factors = factors;
+    result.probability = toProbability(s);
     result.verdict = s >= 2.5 ? "吉" : s >= 1 ? "小吉" : s > -1 ? "平（成敗參半）" : s > -2.5 ? "小凶（阻礙較多）" : "凶";
     result.timing = timing(yong, chart.cal, viaFu);
     return result;
+  }
+
+  // 分數換算成機率（邏輯函數）：0 分＝50%，+2.5≈82%，-2.5≈18%；限制在 5%～95%，卦象永遠不給絕對答案
+  function toProbability(s) {
+    const p = 100 / (1 + Math.exp(-0.6 * s));
+    return Math.max(5, Math.min(95, Math.round(p)));
   }
 
   function timing(y, cal, viaFu) {

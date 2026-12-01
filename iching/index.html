@@ -105,6 +105,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .st.旺,.st.偏旺{color:var(--good)}.st.平{color:var(--mid)}.st.偏衰,.st.衰{color:var(--bad)}
 .yong{background:var(--soft)}
 .fu{font-size:12px;color:var(--muted);margin-top:8px}
+.prob{display:flex;align-items:baseline;gap:10px;margin:2px 0 6px}
+.prob .num{font:900 44px/1 var(--serif);letter-spacing:-.01em}
+.prob .lab{font-size:13px;color:var(--muted)}
+.meter{position:relative;height:12px;border-radius:999px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:999px}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px}
+.factors{list-style:none;margin:10px 0 0;padding:0;font-size:13.5px}
+.factors li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.factors li:last-child{border-bottom:0}
+.factors .g{color:var(--muted);font-size:12px;margin-right:6px}
+.factors .d{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.d.pos{color:var(--good)}.d.neg{color:var(--bad)}
 .verdict{display:inline-block;font:900 18px var(--serif);padding:2px 14px;border-radius:8px;color:#fff}
 .v-good{background:var(--good)}.v-mid{background:var(--mid)}.v-bad{background:var(--bad)}
 ul.notes{margin:10px 0 0;padding-left:20px}ul.notes li{margin:3px 0}
@@ -369,6 +381,8 @@ function compute(r) {
 const barsHtml = (bits, moving) => `<div class="bars">${[5, 4, 3, 2, 1, 0].map(i =>
   `<div class="bar${moving && moving[i] ? " mv" : ""}">${bits[i] ? "<span></span>" : "<span></span><span></span>"}${moving && moving[i] ? `<em>${bits[i] ? "○" : "×"}</em>` : ""}</div>`).join("")}</div>`;
 const miniBar = (yang, mv) => `<span class="mini${mv ? " mv" : ""}">${yang ? "<span></span>" : "<span></span><span></span>"}</span>`;
+const aiProb = t => { const m = String(t || "").match(/成事機率[^0-9\n]{0,8}(\d{1,3})\s*[%％]/); return m ? Math.min(100, +m[1]) : null; };
+const pColor = p => p >= 60 ? "var(--good)" : p >= 40 ? "var(--mid)" : "var(--bad)";
 const vClass = v => /^吉|^小吉/.test(v) ? "v-good" : /凶/.test(v) ? "v-bad" : "v-mid";
 const RES = { ok: ["準", "res-ok"], part: ["部分準", "res-part"], no: ["不準", "res-no"] };
 const catName = id => (I.CATEGORIES.find(c => c.id === id) || {}).name || "";
@@ -422,7 +436,14 @@ function renderReading(id) {
 
   <div class="card">
     <h2>規則推斷 <small>用神：${esc(an.yongName)}</small></h2>
-    <span class="verdict ${vClass(an.verdict)}">${esc(an.verdict)}</span>
+    <div class="prob"><span class="num" style="color:${pColor(an.probability)}">${an.probability}%</span><span class="lab">程式估計：所問之事朝期望方向發生的可能性${aiProb(r.aiText) != null ? `<br><b style="color:${pColor(aiProb(r.aiText))}">AI 評估：${aiProb(r.aiText)}%</b>` : ""}</span></div>
+    <div class="meter"><i style="width:${an.probability}%;background:${pColor(an.probability)}"></i></div>
+    <div class="scale"><span>難成</span><span>五五波</span><span>可成</span></div>
+    <p style="margin:10px 0 0"><span class="verdict ${vClass(an.verdict)}">${esc(an.verdict)}</span></p>
+    <details style="margin-top:10px"><summary>機率怎麼算出來的（${an.factors.length} 項因素，總分 ${an.score > 0 ? "+" : ""}${an.score}）</summary>
+      <ul class="factors">${an.factors.map(x => `<li><span><span class="g">${esc(x.group)}</span>${esc(x.label)}</span><span class="d ${x.d > 0 ? "pos" : x.d < 0 ? "neg" : ""}">${x.d > 0 ? "+" : ""}${x.d}</span></li>`).join("")}</ul>
+      <p class="hint">總分 0 分約 50%，每多 1 分約提高 15%（以邏輯曲線換算），最低 5%、最高 95%。分數依六爻常用規則給權重，屬經驗估計。</p>
+    </details>
     <ul class="notes">${an.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
     ${an.timing ? `<p style="margin:10px 0 0"><b>應期參考</b></p><ul class="notes" style="margin-top:2px">${an.timing.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
     <p class="hint">依月建、日辰、旬空、動變、原忌神等規則自動推算，僅作初步參考；細節請以 AI 或自行綜合判斷為準。</p>
@@ -478,7 +499,7 @@ function timelineHtml(list, currentId) {
   const items = [];
   list.forEach(r => {
     const { chart, an } = compute(r);
-    items.push({ k: r.date + (r.time || "") + "0", html: `<li><div class="d">${esc(r.date)}・${chart.benName}${chart.bian ? " → " + chart.bianName : ""}・${esc(an.verdict)}${r.result ? `・<span class="${RES[r.result][1]}">${RES[r.result][0]}</span>` : ""}</div>${r.id === currentId ? `<b>${esc(r.question)}</b>（本卦）` : `<a href="#r=${r.id}">${esc(r.question)}</a>`}</li>` });
+    items.push({ k: r.date + (r.time || "") + "0", html: `<li><div class="d">${esc(r.date)}・${chart.benName}${chart.bian ? " → " + chart.bianName : ""}・${an.probability}%${aiProb(r.aiText) != null ? `／AI ${aiProb(r.aiText)}%` : ""}（${esc(an.verdict)}）${r.result ? `・<span class="${RES[r.result][1]}">${RES[r.result][0]}</span>` : ""}</div>${r.id === currentId ? `<b>${esc(r.question)}</b>（本卦）` : `<a href="#r=${r.id}">${esc(r.question)}</a>`}</li>` });
     r.notes.forEach(n => items.push({ k: n.date + "~", html: `<li class="note"><div class="d">${esc(n.date)}・後續</div>${esc(n.text)}</li>` }));
   });
   return `<ul class="timeline">${items.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)).map(x => x.html).join("")}</ul>`;
@@ -532,8 +553,11 @@ const SYSTEM = `你是一位精通六爻（京房納甲、《增刪卜易》《�
 6. 緊扣問卦者描述的背景與歷程；若同一事件有過往卦例與後續發展，要前後對照、說明局勢的變化。
 7. 給出明確結論與應期推估，但說明不確定之處；最後提出具體可行的建議。不要渲染恐懼，不要做醫療、法律、投資的保證。
 
+8. 一定要給出你自己評估的「成事機率」百分比（所問之事朝問卦者期望方向發生的可能性，5%～95%，以 5% 為單位），並說明與程式估計值不同的原因；若事情分階段，可分別給出各階段的機率。
+
 輸出格式（用 Markdown 標題與條列，不要用表格）：
 ## 結論
+（第一行固定寫：**成事機率：約 XX%**）
 ## 用神與旺衰
 ## 動變與生克
 ## 世應與人事
@@ -555,7 +579,8 @@ function chartText(r) {
     `排盤（由上爻到初爻）：`,
     ...chart.lines.slice().reverse().map(l => "  " + lineText(l)),
     chart.fushen.length ? `伏神：${chart.fushen.map(x => `${x.liuqin}${x.gz}${x.wxName} 伏於${chart.lines[x.i].label}下（${x.strength}：${x.tags.join("、")}）`).join("；")}` : "伏神：無",
-    `程式規則初判：用神取「${an.yongName}」，判為「${an.verdict}」`,
+    `程式規則初判：用神取「${an.yongName}」，判為「${an.verdict}」，估計成事機率 ${an.probability}%（總分 ${an.score}）`,
+    ...an.factors.map(x => `  · ${x.group}｜${x.label}｜${x.d > 0 ? "+" : ""}${x.d}`),
     ...an.notes.map(n => "  - " + n),
     ...(an.timing || []).map(n => "  - 應期：" + n),
     `周易經文：${texts.rule}`,
@@ -578,7 +603,7 @@ function buildPrompt(r) {
     parts.push(``, `# 同一事件的其他卦例（依時間）`);
     prev.forEach(p => {
       const { chart, an } = compute(p);
-      parts.push(`## ${p.date}｜${p.question}`, `${chart.benName}${chart.bian ? " → " + chart.bianName : ""}，程式初判：${an.verdict}${p.result ? `，事後應驗：${RES[p.result][0]}` : ""}`);
+      parts.push(`## ${p.date}｜${p.question}`, `${chart.benName}${chart.bian ? " → " + chart.bianName : ""}，程式初判：${an.verdict}（${an.probability}%）${p.result ? `，事後應驗：${RES[p.result][0]}` : ""}`);
       if (p.background) parts.push(`當時背景：${p.background}`);
       p.notes.forEach(n => parts.push(`- ${n.date} 後續：${n.text}`));
       if (p.aiText) parts.push(`當時解卦摘要：${p.aiText.replace(/\s+/g, " ").slice(0, 500)}`);
@@ -613,7 +638,7 @@ async function runAI(r) {
     if (msg.stop_reason === "refusal") { status.textContent = "這次請求被模型拒絕，請調整問題描述後再試。"; return; }
     if (msg.stop_reason === "max_tokens") status.textContent = "回覆達長度上限，內容可能不完整。";
     else status.textContent = `完成（${msg.model}）`;
-    if (text.trim()) { r.aiText = text; persist(); btn.textContent = "重新解卦"; }
+    if (text.trim()) { r.aiText = text; persist(); btn.textContent = "重新解卦"; const st = status.textContent; renderReading(r.id); $("#aiStatus").textContent = st; }
   } catch (e) {
     const s = e && e.status;
     status.textContent = s === 401 ? "API 金鑰無效，請到設定檢查。" : s === 429 ? "請求過於頻繁或額度不足，請稍後再試。" : s >= 500 ? "Anthropic 服務暫時忙碌，請稍後再試。" : "連線失敗：" + (e && e.message ? e.message : e) + "（離線時請改用「複製給 Claude」）";
