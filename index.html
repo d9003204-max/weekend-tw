@@ -131,7 +131,7 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
     const iss = current;
     if (!iss) return;
     $("#empty").hidden = true;
-    $("#eyebrow").textContent = "第 " + (iss.weekOf || "") + " 期 · 每週五 18:00 更新";
+    $("#eyebrow").textContent = (iss.weekOf || "") + " 出刊 · 每週五 18:00 更新";
     $("#sub").textContent = iss.range ? (iss.range + " 的活動，依城市分類，附推薦理由。") : "本週活動，依城市分類。";
 
     // Pick of the week
