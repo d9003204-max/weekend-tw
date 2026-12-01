@@ -82,6 +82,17 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .save{font:inherit;font-size:13px;background:none;border:0;padding:0;color:var(--muted);cursor:pointer}
 .save[aria-pressed="true"]{color:var(--accent);font-weight:700}
 
+.eats{margin-top:6px;background:var(--bg);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.eats-h{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.eats ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.eats li{font-size:13px;line-height:1.5}
+.eats li b{font-weight:700;margin-right:6px}
+.eats .kind{font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 6px;white-space:nowrap}
+.eats .fnote{display:block;color:var(--muted)}
+.eats a{margin-left:6px;font-size:12px}
+.pick .eats{background:rgba(255,255,255,.1)}
+.pick .eats-h,.pick .eats .fnote{color:var(--pick-ink);opacity:.85}
+.pick .eats .kind,.pick .eats a{color:var(--pick-ink);border-color:currentColor}
 .empty,.note{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted);font-size:14px}
 .empty h2{font-family:var(--f-display);color:var(--ink);font-size:18px;margin:0 0 6px}
 footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
@@ -141,6 +152,7 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
       pk.append(el("span","tag","本週最推薦 · " + (iss.pick.city || "")), el("h2",null,iss.pick.title));
       if (iss.pick.when) pk.append(el("span","meta",iss.pick.when));
       if (iss.pick.reason) pk.append(el("p",null,iss.pick.reason));
+      if (Array.isArray(iss.pick.food) && iss.pick.food.length) pk.append(eats(iss.pick.food));
     } else pk.hidden = true;
 
     const cities = Array.isArray(iss.cities) ? iss.cities : [];
@@ -178,6 +190,24 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
     }
   }
 
+  function eats(list){
+    const box = el("div","eats");
+    box.append(el("span","eats-h","附近吃什麼"));
+    const ul = el("ul");
+    list.forEach(f => {
+      const li = el("li");
+      li.append(el("b",null,f.name || ""));
+      if (f.kind) li.append(el("span","kind",f.kind));
+      if (typeof f.url === "string" && f.url.startsWith("https://")){
+        const a = el("a",null,"介紹 ↗"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; li.append(a);
+      }
+      if (f.note) li.append(el("span","fnote",f.note));
+      ul.append(li);
+    });
+    box.append(ul);
+    return box;
+  }
+
   function key(e){ return (current && current.weekOf || "") + "|" + (e.title || ""); }
 
   function stub(e){
@@ -194,6 +224,7 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
     const meta = [e.time, e.venue].filter(Boolean).join(" · ");
     if (meta) b.append(el("span","meta",meta));
     if (e.reason) b.append(el("p","why",e.reason));
+    if (Array.isArray(e.food) && e.food.length) b.append(eats(e.food));
     const act = el("div","actions");
     const sv = el("button","save"); sv.type = "button";
     const k = key(e); const on = saved.has(k);

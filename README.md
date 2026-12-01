@@ -13,6 +13,7 @@
 {"weekOf":"2026-12-04","range":"12/4（五）– 12/13（日）","generatedAt":"2026-12-01",
  "pick":{"title":"","city":"","when":"","reason":""},
  "cities":[{"name":"台北","tagline":"","events":[
-   {"date":"12/5–6","weekday":"六日","title":"","time":"","venue":"","category":"","price":"","recommended":true,"reason":"","url":"https://..."}]}],
+   {"date":"12/5–6","weekday":"六日","title":"","time":"","venue":"","category":"","price":"","recommended":true,"reason":"","url":"https://...",
+    "food":[{"name":"","kind":"小吃","note":"","url":"https://..."}]}]}],
  "noData":["基隆"]}
 ```

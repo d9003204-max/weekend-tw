@@ -1,5 +1,5 @@
 // Network first for data and pages, falling back to cache so the app opens offline.
-const CACHE = "weekend-tw-v1";
+const CACHE = "weekend-tw-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
