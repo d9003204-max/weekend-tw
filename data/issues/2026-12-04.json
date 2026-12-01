@@ -1,0 +1,537 @@
+{
+ "cities": [
+  {
+   "events": [
+    {
+     "category": "市集",
+     "date": "12/5–6",
+     "price": "免費",
+     "reason": "只開兩天，下午逛市集、傍晚拍 101 聖誕樹，適合週末輕鬆走走。",
+     "recommended": true,
+     "time": "13:00–20:00",
+     "title": "台北101 奇蹟光聖誕慶典市集",
+     "url": "https://www.storm.mg/lifestyle/11186635",
+     "venue": "台北101 水舞廣場",
+     "weekday": "六日"
+    },
+    {
+     "category": "演唱會",
+     "date": "12/6",
+     "reason": "出道以來第一次個人演唱會，有票的話很值得。",
+     "title": "阿信 首場個人演唱會",
+     "url": "https://www.storm.mg/lifestyle/11186635",
+     "venue": "台北小巨蛋",
+     "weekday": "日"
+    },
+    {
+     "category": "展覽",
+     "date": "12/11–13",
+     "reason": "可以直接跟插畫家買周邊和原畫，逛完順便去隔壁松菸誠品的幸福市集。",
+     "recommended": true,
+     "title": "第九屆 台北插畫藝術節",
+     "url": "https://www.inn-taipei.com/taipei-new-taipei-december-2026-events-guide/",
+     "venue": "松山文創園區",
+     "weekday": "五–日"
+    },
+    {
+     "category": "市集",
+     "date": "12/11–13",
+     "time": "11:00–21:00（12/13 至 20:00）",
+     "title": "圓山花博 德國聖誕市集",
+     "url": "https://www.inn-taipei.com/taipei-new-taipei-december-2026-events-guide/",
+     "venue": "圓山花博公園",
+     "weekday": "五–日"
+    },
+    {
+     "category": "市集",
+     "date": "12/11–13",
+     "price": "免費",
+     "title": "x168 幸福市集",
+     "url": "https://www.twmarket.tw/vendor/market-category-query/",
+     "venue": "松菸誠品前廣場",
+     "weekday": "五–日"
+    },
+    {
+     "category": "演唱會",
+     "date": "12/12",
+     "title": "Stray Kids 大巨蛋專場",
+     "url": "https://www.storm.mg/lifestyle/11186635",
+     "venue": "台北大巨蛋",
+     "weekday": "六"
+    },
+    {
+     "category": "演唱會",
+     "date": "12/12 起",
+     "title": "田馥甄 演唱會",
+     "url": "https://www.storm.mg/lifestyle/11186635",
+     "venue": "台北小巨蛋",
+     "weekday": "連 6 場"
+    },
+    {
+     "category": "展覽",
+     "date": "12/12 起",
+     "reason": "12/12 開展，想避開人潮可以等平日再去。",
+     "time": "11:00–18:00",
+     "title": "托雷多美術館珍藏展 II",
+     "url": "https://www.funtime.com.tw/localtour/topic/index.php?theme=taiwan-exhibition&target=taipei",
+     "venue": "富邦美術館",
+     "weekday": "至 4/13"
+    }
+   ],
+   "name": "台北",
+   "tagline": "演唱會與聖誕市集最密集"
+  },
+  {
+   "events": [
+    {
+     "category": "市集",
+     "date": "12/4–6",
+     "reason": "跟耶誕城同一個地點，只有這三天，一次逛完最划算。",
+     "recommended": true,
+     "title": "德國聖誕市集 新北場",
+     "url": "https://www.nownews.com/news/6893463",
+     "venue": "新北市政府市民廣場",
+     "weekday": "五–日"
+    },
+    {
+     "category": "燈節",
+     "date": "至 12/27",
+     "price": "免費",
+     "time": "主燈區 17:30–23:00",
+     "title": "新北歡樂耶誕城",
+     "url": "https://mrmad.com.tw/banqiao-christmasland-guide",
+     "venue": "新北市民廣場、板橋車站前、萬坪公園",
+     "weekday": "每日"
+    },
+    {
+     "category": "演唱會",
+     "date": "12/12–13",
+     "price": "免費",
+     "time": "18:00–22:00",
+     "title": "耶誕城 耶誕演唱會",
+     "url": "https://news.tvbs.com.tw/life/4039630",
+     "venue": "新北市民廣場",
+     "weekday": "六日"
+    }
+   ],
+   "name": "新北",
+   "tagline": "板橋耶誕城"
+  },
+  {
+   "events": [
+    {
+     "category": "市集",
+     "date": "12/18–20",
+     "reason": "下下週才開始，今年延長為三天。",
+     "title": "德國聖誕市集 桃園場",
+     "url": "https://www.nownews.com/news/6893463",
+     "venue": "桃園藝文廣場",
+     "weekday": "預告"
+    }
+   ],
+   "name": "桃園",
+   "tagline": "預告"
+  },
+  {
+   "name": "新竹",
+   "tagline": "新竹 FUN 聖誕開跑",
+   "events": [
+    {
+     "date": "12/5 起",
+     "weekday": "至 12/31",
+     "title": "新竹市 FUN 聖誕",
+     "venue": "新竹火車站、東門圓環、護城河、新竹州廳",
+     "category": "燈節",
+     "price": "免費",
+     "recommended": true,
+     "reason": "12/5 剛開幕，從火車站一路走到東門圓環和護城河就能看完，晚上順便吃城隍廟小吃。",
+     "url": "https://cpok.tw/75115"
+    },
+    {
+     "date": "週六日",
+     "weekday": "12/5–27",
+     "title": "護城河畔 假日聖誕市集",
+     "time": "15:00–20:00",
+     "venue": "新竹護城河畔",
+     "category": "市集",
+     "price": "免費",
+     "url": "https://happenhere.tw/hsinchu/christmas/"
+    },
+    {
+     "date": "12/12",
+     "weekday": "六",
+     "title": "新竹縣 聖誕點燈市集",
+     "time": "12:00–19:00",
+     "venue": "新竹縣政府前廣場（竹北）",
+     "category": "市集",
+     "price": "免費",
+     "recommended": true,
+     "reason": "約 150 攤加親子互動區，傍晚還有點燈，帶小孩很適合。",
+     "url": "https://www.twmarket.tw/2026-12-12-%E6%96%B0%E7%AB%B9%E7%B8%A3-%E6%96%B0%E7%AB%B9%E7%B8%A3%E6%94%BF%E5%BA%9C%E5%89%8D%E5%BB%A3%E5%A0%B4-%E8%81%96%E8%AA%95%E9%BB%9E%E7%87%88%E5%B8%82%E9%9B%86/"
+    }
+   ]
+  },
+  {
+   "name": "苗栗",
+   "tagline": "苗栗耶誕城",
+   "events": [
+    {
+     "date": "至 2/21",
+     "weekday": "每日",
+     "title": "苗栗耶誕城",
+     "venue": "苗北藝文中心、竹南運動公園",
+     "category": "燈節",
+     "price": "免費",
+     "recommended": true,
+     "reason": "展期很長、人潮比北部少，週末去拍燈比較從容。",
+     "url": "https://happenhere.tw/hsinchu/christmas/"
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "category": "燈節",
+     "date": "至 1/4",
+     "price": "免費",
+     "reason": "台中這兩週最穩的選擇，草悟道散步、逛周邊選物店，晚上拍燈。",
+     "recommended": true,
+     "title": "勤美草悟聖誕村",
+     "url": "https://www.parenting.com.tw/article/6001523",
+     "venue": "勤美綠園道",
+     "weekday": "每日"
+    },
+    {
+     "category": "燈節",
+     "date": "12/14 起",
+     "price": "免費",
+     "reason": "下週一才開始，先記下來。",
+     "time": "17:30–22:00",
+     "title": "台中耶誕嘉年華",
+     "url": "https://www.parenting.com.tw/article/6001523",
+     "venue": "舊台中火車站、綠川、柳川",
+     "weekday": "預告"
+    }
+   ],
+   "name": "台中",
+   "tagline": "勤美聖誕村"
+  },
+  {
+   "name": "彰化",
+   "tagline": "月影燈季 × Miffy 點燈",
+   "events": [
+    {
+     "date": "12/12",
+     "weekday": "六",
+     "title": "彰化月影燈季 點燈（Miffy 米飛兔主題）",
+     "venue": "八卦山大佛風景區",
+     "category": "燈節",
+     "price": "免費",
+     "recommended": true,
+     "reason": "今年首度和米飛兔合作，點燈首日最熱鬧；另有報導寫 12/27 點燈，出發前請再確認。",
+     "url": "https://www.taiwanhot.net/news/1154374/%E5%BD%B0%E5%8C%96%E6%AD%B2%E6%9C%AB%E6%B4%BB%E5%8B%95%E6%8E%A5%E5%8A%9B%E7%99%BB%E5%A0%B4%EF%BC%81%E5%91%8A%E4%BA%94%E4%BA%BA12%E6%9C%88%E9%96%8B%E5%94%B1+%E7%B1%B3%E9%A3%9B%E5%85%94%E7%87%88%E5%AD%A312-12%E9%BB%9E%E7%87%88"
+    },
+    {
+     "date": "12/13",
+     "weekday": "日",
+     "title": "聖誕樹點燈",
+     "time": "晚間",
+     "venue": "彰化縣立美術館前廣場",
+     "category": "燈節",
+     "price": "免費",
+     "url": "https://www.taiwanhot.net/news/1154374/%E5%BD%B0%E5%8C%96%E6%AD%B2%E6%9C%AB%E6%B4%BB%E5%8B%95%E6%8E%A5%E5%8A%9B%E7%99%BB%E5%A0%B4%EF%BC%81%E5%91%8A%E4%BA%94%E4%BA%BA12%E6%9C%88%E9%96%8B%E5%94%B1+%E7%B1%B3%E9%A3%9B%E5%85%94%E7%87%88%E5%AD%A312-12%E9%BB%9E%E7%87%88"
+    }
+   ]
+  },
+  {
+   "name": "南投",
+   "tagline": "花卉嘉年華開幕",
+   "events": [
+    {
+     "date": "12/1 起",
+     "weekday": "至 2/28",
+     "title": "南投花卉嘉年華",
+     "venue": "南投各地（信義、清境等）",
+     "category": "節慶",
+     "recommended": true,
+     "reason": "剛開幕，週末上山賞花順便泡溫泉，天氣涼正適合。",
+     "url": "https://ifood.tw/activity/351-2026-q4-events.html"
+    }
+   ]
+  },
+  {
+   "name": "雲林",
+   "tagline": "Holy High 聖誕月",
+   "events": [
+    {
+     "date": "至 1/3",
+     "weekday": "每日",
+     "title": "雲林 Holy High 聖誕月 光影展",
+     "venue": "斗六、斗南、虎尾",
+     "category": "燈節",
+     "price": "免費",
+     "recommended": true,
+     "reason": "三個地方都有光影裝置，晚上逛虎尾糖廠周邊可以一起走。",
+     "url": "https://ifood.tw/activity/351-2026-q4-events.html"
+    }
+   ]
+  },
+  {
+   "name": "嘉義",
+   "tagline": "花海生活節",
+   "events": [
+    {
+     "date": "12/5–6",
+     "weekday": "六日",
+     "title": "嘉義花海生活節",
+     "venue": "嘉義市玉山路底",
+     "category": "節慶",
+     "price": "免費",
+     "recommended": true,
+     "reason": "只有這個週末兩天，白天賞花、晚上去文化路夜市吃火雞肉飯。",
+     "url": "https://ifood.tw/activity/351-2026-q4-events.html"
+    },
+    {
+     "date": "12/18 起",
+     "weekday": "預告",
+     "title": "嘉義市國際管樂節",
+     "venue": "中央噴水池等地",
+     "category": "表演",
+     "price": "免費",
+     "url": "https://ifood.tw/activity/351-2026-q4-events.html"
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "category": "燈節",
+     "date": "12/12",
+     "price": "免費",
+     "reason": "有市集加點燈儀式，傍晚 5 點前到最好卡位。",
+     "recommended": true,
+     "time": "市集 15:00–19:30 · 亮燈約 18:15",
+     "title": "台南聖誕燈節 點燈晚會",
+     "url": "https://www.businessweekly.com.tw/style/blog/3023623",
+     "venue": "新營文化中心",
+     "weekday": "六"
+    },
+    {
+     "category": "親子",
+     "date": "12/12–13",
+     "reason": "歐風建築配聖誕佈置，拍照很好看，適合帶家人。",
+     "title": "奇美博物館 聖誕週末",
+     "url": "https://www.parenting.com.tw/article/6001523",
+     "venue": "奇美博物館",
+     "weekday": "六日"
+    }
+   ],
+   "name": "台南",
+   "tagline": "燈節點燈、奇美聖誕週末"
+  },
+  {
+   "events": [
+    {
+     "category": "市集",
+     "date": "週五–日",
+     "price": "免費",
+     "reason": "12/13 就結束了，想逛要把握這兩個週末，可以接著去中央公園看燈。",
+     "recommended": true,
+     "title": "耶誕小鎮市集",
+     "url": "https://www.kkday.com/zh-hk/blog/taiwan-family-trip/134854/kaohsiung-xmas-activities",
+     "venue": "中山一路人行道",
+     "weekday": "至 12/13"
+    },
+    {
+     "category": "燈節",
+     "date": "至 12/27",
+     "price": "免費",
+     "title": "高雄聖誕生活節",
+     "url": "https://www.kkday.com/zh-hk/blog/taiwan-family-trip/134854/kaohsiung-xmas-activities",
+     "venue": "中央公園",
+     "weekday": "每日"
+    },
+    {
+     "category": "表演",
+     "date": "週末",
+     "title": "衛武營聖誕月",
+     "url": "https://www.kkday.com/zh-hk/blog/taiwan-family-trip/134854/kaohsiung-xmas-activities",
+     "venue": "衛武營國家藝術文化中心",
+     "weekday": "至 12/27"
+    },
+    {
+     "category": "表演",
+     "date": "至 1/3",
+     "title": "高流聖誕趴",
+     "url": "https://www.kkday.com/zh-hk/blog/taiwan-family-trip/134854/kaohsiung-xmas-activities",
+     "venue": "高雄流行音樂中心",
+     "weekday": "每日"
+    }
+   ],
+   "name": "高雄",
+   "tagline": "聖誕生活節"
+  },
+  {
+   "name": "屏東",
+   "tagline": "屏東公園聖誕派對",
+   "events": [
+    {
+     "date": "週六日",
+     "weekday": "至 1/3",
+     "title": "屏東公園 樂園聖誕派對（泡泡與遊行）",
+     "time": "18:00–22:00",
+     "venue": "屏東公園",
+     "category": "燈節",
+     "price": "免費",
+     "recommended": true,
+     "reason": "週末晚上有泡泡秀和遊行，小朋友最愛。",
+     "url": "https://www.businessweekly.com.tw/style/blog/3023623"
+    },
+    {
+     "date": "12/12",
+     "weekday": "六",
+     "title": "聖誕遇見愛 草地音樂會暨暖心市集",
+     "time": "17:00–20:30",
+     "venue": "屏東浸信會",
+     "category": "表演",
+     "price": "免費",
+     "url": "https://event.oursweb.net/w/5LEb0HLV"
+    }
+   ]
+  },
+  {
+   "name": "宜蘭",
+   "tagline": "愛在聖誕・愛在宜蘭",
+   "events": [
+    {
+     "date": "12/1 起",
+     "weekday": "整月",
+     "title": "愛在聖誕・愛在宜蘭（聖誕燈車巡迴、音樂晚會）",
+     "venue": "宜蘭各鄉鎮",
+     "category": "燈節",
+     "price": "免費",
+     "recommended": true,
+     "reason": "聖誕燈車會繞行各鄉鎮，還有三場音樂晚會，場次請看縣府公告。",
+     "url": "https://blog.accupass.com/december-2026-event-map.html"
+    }
+   ]
+  },
+  {
+   "name": "花蓮",
+   "tagline": "縱谷聖誕市集",
+   "events": [
+    {
+     "date": "12/12",
+     "weekday": "六",
+     "title": "花蓮聖誕市集 光復場",
+     "time": "15:00–19:30",
+     "venue": "花蓮光復",
+     "category": "市集",
+     "price": "免費",
+     "recommended": true,
+     "reason": "縱谷小鎮的聖誕市集很有在地味，隔天還有富里場。",
+     "url": "https://jstmarket.tw/news/monthly-markets-202612"
+    },
+    {
+     "date": "12/13",
+     "weekday": "日",
+     "title": "花蓮聖誕市集 富里場",
+     "time": "15:00–19:30",
+     "venue": "花蓮富里",
+     "category": "市集",
+     "price": "免費",
+     "url": "https://jstmarket.tw/news/monthly-markets-202612"
+    },
+    {
+     "date": "12/5–6、12–13",
+     "weekday": "六日",
+     "title": "釀市集",
+     "time": "11:00–17:00",
+     "venue": "花蓮",
+     "category": "市集",
+     "url": "https://jstmarket.tw/news/monthly-markets-202612"
+    }
+   ]
+  },
+  {
+   "name": "台東",
+   "tagline": "鐵道市集",
+   "events": [
+    {
+     "date": "週四–日",
+     "weekday": "每週",
+     "title": "微光集・鐵道市",
+     "time": "17:00–22:00",
+     "venue": "台東鐵道藝術村一帶",
+     "category": "市集",
+     "price": "免費",
+     "recommended": true,
+     "reason": "台東的聖誕活動還沒公布，這個每週固定的夜間市集是最穩的選擇。",
+     "url": "https://jstmarket.tw/news/monthly-markets-202612"
+    }
+   ]
+  },
+  {
+   "name": "金門",
+   "tagline": "假日市集",
+   "events": [
+    {
+     "date": "12/4–6",
+     "weekday": "五–日",
+     "title": "浦揪新創市集",
+     "venue": "金門",
+     "category": "市集",
+     "url": "https://kinmen.travel/zh-tw/event-calendar/2026"
+    },
+    {
+     "date": "12/12–13",
+     "weekday": "六日",
+     "title": "金沙歡樂聖誕 × 時光繁星假日市集",
+     "venue": "金門金沙",
+     "category": "市集",
+     "recommended": true,
+     "reason": "離島少見的聖誕市集，可以搭配 12/12–13 的營區導覽一起排。",
+     "url": "https://kinmen.travel/zh-tw/event-calendar/2026"
+    },
+    {
+     "date": "12/12–13",
+     "weekday": "六日",
+     "title": "營區導覽（南雄線 12/12、金東線 12/13）",
+     "venue": "金門",
+     "category": "導覽",
+     "url": "https://kinmen.travel/zh-tw/event-calendar/2026"
+    }
+   ]
+  },
+  {
+   "name": "馬祖",
+   "tagline": "慢遊踩點",
+   "events": [
+    {
+     "date": "12 月",
+     "weekday": "整月",
+     "title": "馬祖慢遊・踩點打卡",
+     "venue": "四鄉五島步道",
+     "category": "戶外",
+     "price": "免費",
+     "recommended": true,
+     "reason": "走完任兩個鄉的步道打卡就能換限量慢遊包，12/15 起南竿有實體兌換點。",
+     "url": "https://www.thehubnews.net/archives/690798"
+    }
+   ]
+  }
+ ],
+ "generatedAt": "2026-12-01",
+ "pick": {
+  "city": "新北",
+  "reason": "這個週末是唯一能同時逛到德國聖誕市集和耶誕城主燈的時間，板橋站出來就到，傍晚 5 點半亮燈前先逛市集吃熱紅酒、德腸，天黑剛好看燈，交通和預算都最輕鬆。",
+  "title": "新北歡樂耶誕城＋德國聖誕市集",
+  "when": "市集 12/4–12/6 · 燈區每日 17:30–23:00"
+ },
+ "range": "12/4（五）– 12/13（日）",
+ "weekOf": "2026-12-04",
+ "noData": [
+  "基隆",
+  "澎湖"
+ ]
+}

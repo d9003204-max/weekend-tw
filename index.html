@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14365a">
+<meta name="description" content="每週五更新的台灣各縣市活動清單，依城市分類並附推薦理由。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>週末去哪玩</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="週末去哪玩">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+/* Layout: one narrow column like a weekly paper ticket stub — issue header, this week's pick, sticky city tabs, then event stubs per city. */
+:root{
+  --bg:#eef2f4; --surface:#ffffff; --ink:#1b2a3a; --muted:#5b6b7b; --line:#d5dde3;
+  --accent:#d9572b; --accent-soft:#fbe6dc; --pick:#14365a; --pick-ink:#f4f7fa;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Heiti TC",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1822; --surface:#172331; --ink:#e6edf3; --muted:#93a3b3; --line:#2a3a4b;
+  --accent:#f07a4f; --accent-soft:#3a2219; --pick:#24496f; --pick-ink:#f4f7fa; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1822; --surface:#172331; --ink:#e6edf3; --muted:#93a3b3; --line:#2a3a4b;
+  --accent:#f07a4f; --accent-soft:#3a2219; --pick:#24496f; --pick-ink:#f4f7fa; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:640px;margin:0 auto;padding-block:20px 48px;display:flex;flex-direction:column;gap:20px}
+
+header{display:flex;flex-direction:column;gap:4px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-family:var(--f-display);font-weight:900;font-size:clamp(28px,8vw,40px);line-height:1.15;margin:0;text-wrap:balance}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.issue-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.pick{background:var(--pick);color:var(--pick-ink);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.pick .tag{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;opacity:.8}
+.pick h2{font-family:var(--f-display);font-size:22px;line-height:1.3;margin:0;text-wrap:balance}
+.pick .meta{font-size:13px;opacity:.85}
+.pick p{margin:0;font-size:14px}
+
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px;
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding-inline:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab .n{font-family:var(--f-mono);font-size:12px;opacity:.7;margin-left:4px}
+
+.city{display:flex;flex-direction:column;gap:10px}
+.city h3{font-family:var(--f-display);font-size:20px;margin:8px 0 0;display:flex;align-items:baseline;gap:8px}
+.city h3 small{font-family:var(--f-body);font-size:13px;font-weight:400;color:var(--muted)}
+
+.stub{display:grid;grid-template-columns:72px 1fr;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stub .date{border-right:2px dashed var(--line);padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.stub .date .d{font-family:var(--f-mono);font-size:15px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stub .date .w{font-size:12px;color:var(--muted)}
+.stub .body{padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.stub .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.chip.rec{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:700}
+.stub h4{margin:0;font-size:16px;line-height:1.4}
+.stub .meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.stub .why{font-size:14px;margin:2px 0 0;padding-left:10px;border-left:2px solid var(--accent)}
+.stub .actions{display:flex;gap:12px;align-items:center;margin-top:4px;font-size:13px}
+.stub a{color:var(--accent);text-decoration:none;font-weight:500}
+.save{font:inherit;font-size:13px;background:none;border:0;padding:0;color:var(--muted);cursor:pointer}
+.save[aria-pressed="true"]{color:var(--accent);font-weight:700}
+
+.empty,.note{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted);font-size:14px}
+.empty h2{font-family:var(--f-display);color:var(--ink);font-size:18px;margin:0 0 6px}
+footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:no-preference){.stub{transition:transform .15s}.stub:hover{transform:translateY(-1px)}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow" id="eyebrow">每週五 18:00 更新</span>
+    <h1>週末去哪玩</h1>
+    <p class="sub" id="sub">台灣各城市本週末與下週活動，附上推薦理由。</p>
+    <div class="issue-row" id="issueRow" hidden>
+      <label for="issueSel" class="sub">期數</label>
+      <select id="issueSel"></select>
+    </div>
+  </header>
+
+  <div id="note" class="note" hidden></div>
+
+  <section id="empty" class="empty">
+    <h2>正在載入本週活動…</h2>
+    每週五傍晚會自動整理全台 22 個縣市（含離島）的活動，並推送通知到你的手機。
+  </section>
+
+  <section id="pick" class="pick" hidden></section>
+  <nav class="tabs" id="tabs" aria-label="城市" hidden></nav>
+  <main id="list" style="display:flex;flex-direction:column;gap:20px"></main>
+
+  <footer>
+    <span>資料由 Claude 每週搜尋公開資訊整理，日期與票價可能變動，出發前請以主辦單位公告為準。</span>
+    <span>加到主畫面：在 Safari 點「分享」→「加入主畫面」，就能像 App 一樣使用。</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+                  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+  let issues = [], current = null, city = store.get("city") || "全部";
+  let saved = new Set(store.get("saved") || []);
+
+  function render(){
+    const iss = current;
+    if (!iss) return;
+    $("#empty").hidden = true;
+    $("#eyebrow").textContent = "第 " + (iss.weekOf || "") + " 期 · 每週五 18:00 更新";
+    $("#sub").textContent = iss.range ? (iss.range + " 的活動，依城市分類，附推薦理由。") : "本週活動，依城市分類。";
+
+    // Pick of the week
+    const pk = $("#pick"); pk.replaceChildren();
+    if (iss.pick && iss.pick.title){
+      pk.hidden = false;
+      pk.append(el("span","tag","本週最推薦 · " + (iss.pick.city || "")), el("h2",null,iss.pick.title));
+      if (iss.pick.when) pk.append(el("span","meta",iss.pick.when));
+      if (iss.pick.reason) pk.append(el("p",null,iss.pick.reason));
+    } else pk.hidden = true;
+
+    const cities = Array.isArray(iss.cities) ? iss.cities : [];
+    const names = ["全部", "已收藏", ...cities.map(c => c.name)];
+    if (!names.includes(city)) city = "全部";
+    const tabs = $("#tabs"); tabs.replaceChildren(); tabs.hidden = false;
+    names.forEach(n => {
+      const b = el("button","tab",n); b.type = "button"; b.setAttribute("aria-pressed", String(n === city));
+      let count = n === "全部" ? cities.reduce((a,c)=>a+(c.events||[]).length,0)
+                : n === "已收藏" ? cities.reduce((a,c)=>a+(c.events||[]).filter(e=>saved.has(key(e))).length,0)
+                : ((cities.find(c=>c.name===n)||{}).events||[]).length;
+      b.append(el("span","n",String(count)));
+      b.onclick = () => { city = n; store.set("city", n); render(); };
+      tabs.append(b);
+    });
+
+    const list = $("#list"); list.replaceChildren();
+    let shown = 0;
+    cities.forEach(c => {
+      if (city !== "全部" && city !== "已收藏" && city !== c.name) return;
+      let evs = (c.events || []);
+      if (city === "已收藏") evs = evs.filter(e => saved.has(key(e)));
+      if (!evs.length) return;
+      const sec = el("section","city");
+      const h = el("h3",null,c.name); if (c.tagline) h.append(el("small",null,c.tagline));
+      sec.append(h);
+      evs.forEach(e => { sec.append(stub(e)); shown++; });
+      list.append(sec);
+    });
+    if (city === "全部" && Array.isArray(iss.noData) && iss.noData.length){
+      list.append(el("div","note","本期沒有找到確定日期的活動：" + iss.noData.join("、") + "。"));
+    }
+    if (!shown){
+      list.append(el("div","note", city === "已收藏" ? "還沒有收藏的活動。點活動卡上的「☆ 想去」就會出現在這裡。" : "這個城市本週沒有整理到活動。"));
+    }
+  }
+
+  function key(e){ return (current && current.weekOf || "") + "|" + (e.title || ""); }
+
+  function stub(e){
+    const s = el("article","stub");
+    const d = el("div","date");
+    d.append(el("span","d", e.date || "—"));
+    if (e.weekday) d.append(el("span","w", e.weekday));
+    const b = el("div","body");
+    const top = el("div","top");
+    if (e.recommended) top.append(el("span","chip rec","推薦"));
+    if (e.category) top.append(el("span","chip",e.category));
+    if (e.price) top.append(el("span","chip",e.price));
+    b.append(top, el("h4",null,e.title || ""));
+    const meta = [e.time, e.venue].filter(Boolean).join(" · ");
+    if (meta) b.append(el("span","meta",meta));
+    if (e.reason) b.append(el("p","why",e.reason));
+    const act = el("div","actions");
+    const sv = el("button","save"); sv.type = "button";
+    const k = key(e); const on = saved.has(k);
+    sv.textContent = on ? "★ 想去" : "☆ 想去"; sv.setAttribute("aria-pressed", String(on));
+    sv.onclick = () => { saved.has(k) ? saved.delete(k) : saved.add(k); store.set("saved",[...saved]); render(); };
+    act.append(sv);
+    if (typeof e.url === "string" && e.url.startsWith("https://")){
+      const a = el("a",null,"活動資訊 ↗"); a.href = e.url; a.target = "_blank"; a.rel = "noopener"; act.append(a);
+    }
+    b.append(act);
+    s.append(d,b);
+    return s;
+  }
+
+  function fillIssues(){
+    const sel = $("#issueSel"); sel.replaceChildren();
+    issues.forEach((it,i) => { const o = el("option",null,(it.weekOf||it.id) + (i===0?"（最新）":"")); o.value = it.id; sel.append(o); });
+    $("#issueRow").hidden = issues.length < 2;
+    sel.value = current ? current.id : "";
+    sel.onchange = async () => { try { current = await loadIssue(sel.value); render(); } catch(e){ const n=$("#note"); n.hidden=false; n.textContent="這一期的資料讀取失敗，請稍後再試。"; } };
+  }
+
+  async function loadIssue(id){
+    const r = await fetch("data/issues/" + encodeURIComponent(id) + ".json", {cache:"no-cache"});
+    if (!r.ok) throw new Error(r.status);
+    return Object.assign({ id }, await r.json());
+  }
+  async function start(){
+    try{
+      const r = await fetch("data/index.json", {cache:"no-cache"});
+      const idx = await r.json();
+      issues = (idx.issues || []).slice().sort((x,y) => String(y.weekOf).localeCompare(String(x.weekOf)));
+      if (!issues.length){
+        $("#empty").replaceChildren(el("h2",null,"第一期還沒送到"), document.createTextNode("每週五 18:00 前後會自動整理好本週活動。"));
+        return;
+      }
+      current = await loadIssue(issues[0].id);
+      fillIssues(); render();
+    }catch(e){
+      $("#empty").replaceChildren(el("h2",null,"讀不到活動資料"), document.createTextNode("請確認網路連線後重新整理頁面。"));
+    }
+  }
+  start();
+})();
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+</script>
+</body>
+</html>
