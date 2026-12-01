@@ -1,0 +1,16 @@
+{
+  "name": "六爻解卦",
+  "short_name": "六爻解卦",
+  "description": "輸入卦象，自動排盤並結合周易經文與 AI 解析，記錄卜卦歷程",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4efe6",
+  "theme_color": "#2a2420",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
