@@ -9,7 +9,7 @@
   特約地圖 https://lihi.cc/0gOg6  -> mid=1Jdztdx0GIv_EwgYF2yxc1qtJQec
   車床總圖 https://lihi.cc/PFepV  -> mid=1Q3JWYBEf6JQC8M4ei6cEojTesjg
 """
-import html, io, json, math, re, sys, tarfile, urllib.request, datetime, os, xml.etree.ElementTree as ET
+import hashlib, html, io, json, math, re, sys, tarfile, urllib.request, datetime, os, xml.etree.ElementTree as ET
 
 PARTNER_MID = "1Jdztdx0GIv_EwgYF2yxc1qtJQec"
 ALL_MID = "1Q3JWYBEf6JQC8M4ei6cEojTesjg"
@@ -229,7 +229,52 @@ def build(partner_kml, all_kml, towns=None):
         if v: s["v"] = v
         if not s["d"]: del s["d"]
         spots.append(s)
+    spots = dedupe(spots)
+    for s in spots:  # 穩定 id：同名同座標每次轉檔都相同，收藏不會錯位
+        s["id"] = ("p" if s["p"] else "g") + hashlib.sha1(f'{s["n"]}|{s["la"]:.5f}|{s["ln"]:.5f}'.encode()).hexdigest()[:8]
     return spots
+
+
+# ---------- 合併重複 ----------
+# 同一地點常同時出現在「泊點」「澡點」「宿店」圖層，或特約與總圖各一筆：名稱相同（去掉括號說明）且相距 500 m 內就合併
+RANK = {"特約棧點": 0, "特約澡點": 1, "特約住宿": 1, "特約餐飲": 1, "特約店家": 1, "泊點": 2, "宿店/露營區": 3, "澡點": 4}
+FLAGS = ("toilet", "water", "shower", "power", "h24", "pet", "tent", "canopy", "fridge", "food", "stay", "wd", "hd")
+
+
+def name_key(n):
+    n = re.sub(r"【[^】]*】", "", n)
+    n = re.split(r"[\(（]", n)[0]
+    return re.sub(r"[\s\-_.,，、·]", "", n).replace("臺", "台").replace("停车场", "停車場").lower()
+
+
+def dedupe(spots):
+    groups, out = {}, []
+    for s in spots:
+        groups.setdefault(name_key(s["n"]), []).append(s)
+    merged = 0
+    for g in groups.values():
+        g.sort(key=lambda x: RANK.get(x["k"], 9))
+        keep = []
+        for s in g:
+            host = next((h for h in keep if km((h["la"], h["ln"]), (s["la"], s["ln"])) < 0.5), None)
+            if not host:
+                keep.append(s); continue
+            merged += 1
+            for f in FLAGS:
+                if s.get(f): host[f] = 1
+            if s["k"] in ("澡點", "特約澡點"): host["shower"] = 1
+            for f in ("tel", "ad", "v", "t"):
+                if f not in host and f in s: host[f] = s[f]
+            if "fee" not in host and "fee" in s: host["fee"] = s["fee"]
+            if s.get("d") and s["d"] not in host.get("d", ""):
+                host["d"] = (host.get("d", "") + "\n\n" + s["d"]).strip()[:2000]
+            host.setdefault("also", []).append(s["k"])
+        out.extend(keep)
+    print("合併重複:", merged)
+    for s in out:
+        if "also" in s: s["also"] = sorted(set(s["also"]) - {s["k"]})
+        if not s.get("also"): s.pop("also", None)
+    return out
 
 
 def fetch(mid, path):
@@ -249,12 +294,26 @@ if __name__ == "__main__":
         tmp = tempfile.mkdtemp()
         pk, ak = fetch(PARTNER_MID, os.path.join(tmp, "partner.kml")), fetch(ALL_MID, os.path.join(tmp, "all.kml"))
     spots = build(pk, ak, towns)
+    # 舊版 id（流水號）對照新 id，讓 App 把使用者原本的收藏搬過來
+    alias, old_path = {}, os.path.join(here, "spots.json")
+    if os.path.exists(old_path):
+        try:
+            new_by = {}
+            for s in spots: new_by.setdefault(name_key(s["n"]), []).append(s)
+            for o in json.load(open(old_path, encoding="utf-8")).get("spots", []):
+                cand = [s for s in new_by.get(name_key(o["n"]), []) if km((s["la"], s["ln"]), (o["la"], o["ln"])) < 0.5]
+                if cand and cand[0]["id"] != o["id"]: alias[o["id"]] = cand[0]["id"]
+            old = json.load(open(old_path, encoding="utf-8")).get("alias", {})
+            for k, v in old.items(): alias.setdefault(k, alias.get(v, v))
+        except Exception as e:
+            print("alias 略過:", e)
     data = {
         "version": datetime.date.today().isoformat(),
         "source": {"name": "車床天地", "partnerMap": "https://lihi.cc/0gOg6", "allMap": "https://lihi.cc/PFepV",
                    "site": "https://bedincar.tw/", "group": "https://facebook.com/groups/bedincar/"},
         "note": "資料整理自車床天地公開地圖，設施由說明文字自動判讀，實際情況與特約內容請以現場及官方公告為準。",
         "spots": spots,
+        "alias": alias,
     }
     with open(os.path.join(here, "spots.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
