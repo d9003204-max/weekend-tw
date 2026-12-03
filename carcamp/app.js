@@ -21,7 +21,7 @@ const DEFAULT_POS = { lat: 25.0478, lng: 121.5170, label: "台北車站（預設
 const KINDS = {
   stay: { label: "車泊與澡點", kinds: ["特約棧點", "泊點", "特約澡點", "澡點"] },
   park: { label: "只看可車泊", kinds: ["特約棧點", "泊點"] },
-  bath: { label: "只看澡點", kinds: ["特約澡點", "澡點"] },
+  bath: { label: "只看澡點", kinds: ["特約澡點", "澡點"], also: s => s.shower },
   lodge: { label: "住宿／露營區", kinds: ["特約住宿", "宿店/露營區"] },
   food: { label: "特約餐飲", kinds: ["特約餐飲"] },
   shop: { label: "特約店家", kinds: ["特約店家"] },
@@ -108,10 +108,10 @@ function norm(r) {
     id: r.id, name: r.n, lat: r.la, lng: r.ln, partner: !!r.p, type: r.k, county: r.c, town: r.t || "", region: COUNTY_OF[r.c] || "",
     note: r.d || "", tel: r.tel || "", addr: r.ad || "", fee: r.fee ?? null, view: r.v || null,
     toilet: !!r.toilet, water: !!r.water, shower: !!r.shower, power: !!r.power, h24: !!r.h24, pet: !!r.pet,
-    tent: !!r.tent, canopy: !!r.canopy, fridge: !!r.fridge, food: !!r.food, stay: !!r.stay, wd: !!r.wd, hd: !!r.hd,
+    also: r.also || [], tent: !!r.tent, canopy: !!r.canopy, fridge: !!r.fridge, food: !!r.food, stay: !!r.stay, wd: !!r.wd, hd: !!r.hd,
   };
 }
-function allSpots() { return state.spots.concat(state.mine.map(s => ({ ...s, mine: true }))); }
+function allSpots() { return state.spots.concat(state.mine.map(s => ({ ...s, also: s.also || [], mine: true }))); }
 const byId = id => allSpots().find(x => x.id === id);
 
 async function loadData() {
@@ -119,6 +119,12 @@ async function loadData() {
     const j = await (await fetch("data/spots.json")).json();
     state.spots = (j.spots || []).map(norm);
     state.meta = j;
+    // 資料更新後 id 可能改變：依對照表搬移收藏
+    const alias = j.alias || {};
+    if ([...state.favs].some(id => alias[id])) {
+      state.favs = new Set([...state.favs].map(id => alias[id] || id));
+      store.set("favs", [...state.favs]);
+    }
   } catch { toast("無法載入泊點資料，請檢查網路"); }
 }
 
@@ -177,7 +183,8 @@ function openLocHelp() {
 function baseFiltered() {
   const kinds = KINDS[state.kind]?.kinds;
   let list = allSpots();
-  if (kinds) list = list.filter(s => s.mine || kinds.includes(s.type));
+  const extra = KINDS[state.kind]?.also;
+  if (kinds) list = list.filter(s => s.mine || kinds.includes(s.type) || s.also.some(k => kinds.includes(k)) || (extra && extra(s)));
   for (const k of state.filters) { const f = FILTERS.find(x => x.k === k); if (f) list = list.filter(f.test || (s => s[k])); }
   const q = state.q.trim().toLowerCase();
   if (q) list = list.filter(s => (s.name + " " + s.county + " " + s.town + " " + s.type + " " + s.addr + " " + s.note).toLowerCase().includes(q));
@@ -369,7 +376,7 @@ function openDetail(id) {
   const extras = EXTRAS.filter(x => s[x.k]).map(x => x.label);
   openSheet(`
     ${sheetHead(esc(s.name))}
-    <div class="sh-sub">${badge(s)}<span class="badge u">${esc(KIND_LABEL[s.type] || s.type)}</span>${s.mine ? `<span class="badge u">我新增</span>` : ""}
+    <div class="sh-sub">${badge(s)}<span class="badge u">${esc(KIND_LABEL[s.type] || s.type)}</span>${s.also.filter(k => KIND_LABEL[k] !== KIND_LABEL[s.type]).map(k => `<span class="badge u">${esc(KIND_LABEL[k] || k)}</span>`).join("")}${s.mine ? `<span class="badge u">我新增</span>` : ""}
       <span>${esc(s.county)}${s.town ? " " + esc(s.town) : ""}</span></div>
     ${d != null ? `<div class="distrow"><div><span>直線距離</span><b>${fmtKm(d)} ${kmUnit(d)}</b></div><div id="roadInfo"><span>開車</span><b>${state.posReal ? "計算中…" : "—"}</b></div></div>
       ${state.posReal ? "" : `<p class="dim warn-t">距離以${store.get("lastPos", null) ? "上次定位位置" : "台北車站"}計算，非你目前的位置。</p>`}` : ""}
