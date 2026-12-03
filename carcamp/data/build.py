@@ -1,66 +1,185 @@
-# Seed data generator. Run: python3 data/build.py  -> writes data/spots.json
-# Fields: id, name, county, region, lat, lng, partner(bool), type, price, fee(0=free),
-# toilet, water, shower, power, h24, pet, view(sea|mountain|lake|city), note, updated
-import json
-R={"基隆":"北部","台北":"北部","新北":"北部","桃園":"北部","新竹":"北部","宜蘭":"北部",
-   "苗栗":"中部","台中":"中部","彰化":"中部","南投":"中部","雲林":"中部",
-   "嘉義":"南部","台南":"南部","高雄":"南部","屏東":"南部",
-   "花蓮":"東部","台東":"東部","澎湖":"離島","金門":"離島","馬祖":"離島"}
-# name, county, lat, lng, type, flags, view, note
-# flags: T toilet, W water, S shower, P power, H 24h, D dog/pet, $ paid
-S=[
-("國道1號 中壢服務區","桃園",24.9466,121.2160,"服務區","TWHD","city","24H 廁所與便利商店，僅限車內休息，勿擺桌椅、炊煮。"),
-("國道1號 湖口服務區","新竹",24.8730,121.0235,"服務區","TWHD","city","大型服務區，夜間燈光充足，假日車流多。"),
-("國道1號 泰安服務區","台中",24.3317,120.7446,"服務區","TWHD","mountain","南北向分開，夜間相對安靜。"),
-("國道1號 西螺服務區","雲林",23.7920,120.4740,"服務區","TWHD","city","中南部交通樞紐，餐飲選擇多。"),
-("國道1號 新營服務區","台南",23.2910,120.3110,"服務區","TWHD","city","南下北上共用，停車位充足。"),
-("國道1號 仁德服務區","台南",22.9540,120.2530,"服務區","TWHD","city","鄰近台南市區，適合隔日進城。"),
-("國道3號 關西服務區","新竹",24.7900,121.1600,"服務區","TWHD","mountain","山景環繞，清晨空氣佳。"),
-("國道3號 西湖服務區","苗栗",24.5530,120.7600,"服務區","TWHD","mountain","園區綠地大，適合散步伸展。"),
-("國道3號 清水服務區","台中",24.2830,120.6040,"服務區","TWHD","city","可眺望台中港夜景，人氣高、假日易滿。"),
-("國道3號 南投服務區","南投",23.9050,120.6880,"服務區","TWHD","mountain","往日月潭、清境前的好中繼點。"),
-("國道3號 古坑服務區","雲林",23.6360,120.5950,"服務區","TWHD","mountain","鄰近古坑咖啡產區。"),
-("國道3號 東山服務區","台南",23.2730,120.4170,"服務區","TWHD","mountain","高處俯瞰嘉南平原，夜景佳。"),
-("國道3號 關廟服務區","台南",22.9620,120.3440,"服務區","TWHD","city","國3南段中繼點。"),
-("國道5號 石碇服務區","新北",24.9790,121.6550,"服務區","TWHD","mountain","往宜蘭前最後休息點，假日人潮多。"),
-("八斗子 潮境公園","基隆",25.1430,121.8000,"公園停車場","TW$","sea","海景第一排，停車收費，夜間風大。"),
-("福隆海水浴場周邊停車場","新北",25.0190,121.9440,"停車場","TW$D","sea","夏季遊客多，周邊有便當與飲食店。"),
-("白沙灣遊客中心","新北",25.2840,121.5150,"遊客中心","TW$D","sea","北海岸夕陽名所，遊客中心夜間關閉。"),
-("竹圍漁港","桃園",25.1170,121.2420,"漁港","TW$","sea","漁港魚市，隔天早餐吃海鮮方便。"),
-("永安漁港","桃園",24.9890,121.0130,"漁港","TWHD","sea","彩虹橋夜景，廁所 24H。"),
-("南寮漁港","新竹",24.8480,120.9260,"漁港","TWHD","sea","大片草地，風大適合放風箏。"),
-("烏石港","宜蘭",24.8720,121.8380,"漁港","TW$D","sea","賞鯨與衝浪據點，外澳沙灘就在旁邊。"),
-("東澳 粉鳥林漁港","宜蘭",24.5160,121.8340,"漁港","TD","sea","秘境海灣，設施簡單，請自備用水。"),
-("南方澳 內埤海灘","宜蘭",24.5840,121.8680,"海灘停車場","TWD","sea","情人灣海景，周邊住宅區請降低音量。"),
-("通霄海水浴場","苗栗",24.4900,120.6780,"海灘停車場","TWD","sea","西濱沿線，夕陽與風車景觀。"),
-("高美濕地","台中",24.3120,120.5490,"景點停車場","TW$D","sea","夕陽名所，停車收費，夜間無照明處請注意安全。"),
-("王功漁港","彰化",23.9660,120.3270,"漁港","TWD","sea","芳苑燈塔與蚵棚，隔日可吃蚵仔煎。"),
-("日月潭 向山遊客中心","南投",23.8530,120.9000,"遊客中心","TW$D","lake","湖景與清水模建築，停車收費。"),
-("東石漁人碼頭","嘉義",23.4520,120.1460,"漁港","TWD","sea","海景與蚵產，周邊攤販多。"),
-("七股鹽山","台南",23.1530,120.1010,"景點停車場","TW$","city","晚上安靜，附近可賞黑面琵鷺。"),
-("黃金海岸","台南",22.9500,120.1780,"海灘停車場","TWD","sea","長堤賞夕陽，夜間情侶散步人多。"),
-("旗津海岸公園","高雄",22.6100,120.2700,"公園停車場","TW$D","sea","渡輪與海產街，假日停車吃緊。"),
-("大鵬灣國家風景區","屏東",22.4430,120.4730,"景點停車場","TWD","lake","潟湖景觀，腳踏車道環灣。"),
-("後壁湖遊艇港","屏東",21.9450,120.7440,"漁港","TWSD$","sea","墾丁浮潛勝地，有付費沖澡點。"),
-("佳樂水 港口","屏東",22.0050,120.8580,"海灘停車場","TD","sea","東海岸衝浪點，設施少請自備用水。"),
-("七星潭","花蓮",24.0280,121.6290,"海灘停車場","TWHD","sea","礫石海灘，看日出首選。"),
-("鯉魚潭","花蓮",23.9290,121.5060,"景點停車場","TWD","lake","湖畔環境安靜，清晨有霧景。"),
-("磯崎海水浴場","花蓮",23.7050,121.5490,"海灘停車場","TWS$","sea","台11線少見的沙灘，夏季開放沖澡。"),
-("石梯坪","花蓮",23.4880,121.5110,"景點停車場","TWD","sea","奇岩海景，鄰近有露營區可沖澡。"),
-("三仙台","台東",23.1240,121.4120,"景點停車場","TW$","sea","八拱橋日出，假日遊客多。"),
-("都蘭 新東糖廠周邊","台東",22.8830,121.2300,"停車場","TWD","sea","文青聚落，晚上有音樂活動。"),
-("加路蘭遊憩區","台東",22.8070,121.1950,"景點停車場","TWHD","sea","大草坪面海，台東人氣車泊點，請帶走垃圾。"),
-("池上 伯朗大道周邊","台東",23.1050,121.2200,"停車場","TW$","mountain","稻田與山景，清晨單車環騎。"),
-("鹿野高台","台東",22.9180,121.1360,"景點停車場","TW$","mountain","熱氣球季期間人潮多，夜間星空佳。"),
-("澎湖 林投公園","澎湖",23.5700,119.6400,"公園停車場","TWSD","sea","木麻黃林與沙灘，夏季有沖水。"),
-("金門 料羅灣漁港","金門",24.4120,118.4320,"漁港","TWD","sea","漁港周邊安靜，可看日出。"),
-]
-out=[]
-for i,(n,c,la,ln,t,f,v,note) in enumerate(S,1):
-    out.append(dict(id=f"s{i:03d}",name=n,county=c,region=R[c],lat=la,lng=ln,partner=False,type=t,
-        fee=0 if "$" not in f else 1,price="免費" if "$" not in f else "停車收費",
-        toilet="T" in f,water="W" in f,shower="S" in f,power="P" in f,h24="H" in f,pet="D" in f,
-        view=v,note=note,updated="2026-12-03"))
-json.dump({"version":"2026-12-03","note":"座標為概略位置，設施與收費請以現場為準。特約清單請依官方公告更新 partner 欄位。","spots":out},
-    open(__file__.replace("build.py","spots.json"),"w"),ensure_ascii=False,indent=1)
-print(len(out))
+"""把車床天地的 Google 我的地圖（KML）轉成 App 用的 data/spots.json。
+
+用法：
+  python3 data/build.py            # 從 Google 我的地圖下載最新 KML 後轉檔
+  python3 data/build.py a.kml b.kml  # 用已下載的 KML（特約地圖、車床總圖）轉檔
+
+資料來源（車床天地公開地圖）：
+  特約地圖 https://lihi.cc/0gOg6  -> mid=1Jdztdx0GIv_EwgYF2yxc1qtJQec
+  車床總圖 https://lihi.cc/PFepV  -> mid=1Q3JWYBEf6JQC8M4ei6cEojTesjg
+"""
+import html, json, math, re, sys, urllib.request, datetime, os, xml.etree.ElementTree as ET
+
+PARTNER_MID = "1Jdztdx0GIv_EwgYF2yxc1qtJQec"
+ALL_MID = "1Q3JWYBEf6JQC8M4ei6cEojTesjg"
+K = "{http://www.opengis.net/kml/2.2}"
+# 總圖中要收進 App 的圖層 -> 一般泊點的類型
+GENERAL_FOLDERS = {"泊點": "泊點", "澡點(參考)": "澡點", "宿店 - 露營區 - 注意點": "宿店/露營區"}
+
+REGIONS = {"北部": ["基隆", "台北", "新北", "桃園", "新竹", "宜蘭"], "中部": ["苗栗", "台中", "彰化", "南投", "雲林"],
+           "南部": ["嘉義", "台南", "高雄", "屏東"], "東部": ["花蓮", "台東"], "離島": ["澎湖", "金門", "馬祖"]}
+REGION_OF = {c: r for r, cs in REGIONS.items() for c in cs}
+# 縣市參考點（狹長縣市給多點），地址查不到縣市時取最近者
+REF = {
+ "基隆": [(25.13, 121.74)], "台北": [(25.05, 121.55), (25.13, 121.53)], "新北": [(25.01, 121.46), (25.17, 121.45), (25.1, 121.85), (24.87, 121.55), (25.25, 121.62)],
+ "桃園": [(24.95, 121.23), (24.78, 121.35), (25.05, 121.12)], "新竹": [(24.8, 120.97), (24.7, 121.15), (24.55, 121.25)],
+ "宜蘭": [(24.75, 121.75), (24.6, 121.85), (24.5, 121.5), (24.45, 121.75)], "苗栗": [(24.56, 120.82), (24.4, 120.68), (24.45, 121.0), (24.65, 120.9)],
+ "台中": [(24.15, 120.67), (24.25, 120.55), (24.25, 121.1), (24.3, 120.8)], "彰化": [(24.08, 120.54), (23.9, 120.4), (23.95, 120.57)],
+ "南投": [(23.9, 120.68), (23.9, 120.95), (24.05, 121.15), (23.6, 120.85), (23.75, 121.05)], "雲林": [(23.7, 120.43), (23.7, 120.2), (23.6, 120.6)],
+ "嘉義": [(23.48, 120.45), (23.45, 120.2), (23.5, 120.75), (23.35, 120.6)], "台南": [(23.0, 120.2), (23.2, 120.15), (23.15, 120.45), (23.05, 120.5)],
+ "高雄": [(22.63, 120.31), (22.85, 120.3), (23.0, 120.65), (23.15, 120.8), (22.85, 120.5)],
+ "屏東": [(22.67, 120.49), (22.4, 120.6), (22.0, 120.75), (22.2, 120.85), (22.55, 120.65)],
+ "花蓮": [(23.98, 121.6), (23.7, 121.45), (23.35, 121.35), (24.2, 121.55), (23.5, 121.45)],
+ "台東": [(22.75, 121.13), (23.1, 121.2), (22.4, 120.9), (22.6, 121.0), (23.25, 121.35), (22.05, 121.55)],
+ "澎湖": [(23.57, 119.6)], "金門": [(24.44, 118.35)], "馬祖": [(26.16, 119.95)],
+}
+COUNTY_RE = re.compile(r"(基隆|臺北|台北|新北|桃園|新竹|宜蘭|苗栗|臺中|台中|彰化|南投|雲林|嘉義|臺南|台南|高雄|屏東|花蓮|臺東|台東|澎湖|金門|連江|馬祖)[縣市]")
+
+
+def km(a, b):
+    r = math.pi / 180
+    h = math.sin((b[0] - a[0]) * r / 2) ** 2 + math.cos(a[0] * r) * math.cos(b[0] * r) * math.sin((b[1] - a[1]) * r / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+
+def county_of(lat, lng, text):
+    m = COUNTY_RE.search(text)
+    if m:
+        c = m.group(1).replace("臺", "台").replace("連江", "馬祖")
+        if c in REGION_OF and min(km((lat, lng), p) for p in REF[c]) < 80:
+            return c
+    return min(REF, key=lambda c: min(km((lat, lng), p) for p in REF[c]))
+
+
+def clean(s):
+    s = re.sub(r"<img[^>]*>", "", s or "")
+    s = re.sub(r"<br\s*/?>", "\n", s)
+    s = html.unescape(re.sub(r"<[^>]+>", "", s))
+    s = re.sub(r"[ \t　]+\n", "\n", s)
+    s = re.sub(r"\n(\.?\s*\n)+", "\n", s)
+    return s.strip()
+
+
+PHONE_RE = re.compile(r"(?<!\d)(09\d{2}[- ]?\d{3}[- ]?\d{3}|0\d{1,2}[- ]\d{3,4}[- ]?\d{3,4})(?!\d)")
+ADDR_RE = re.compile(r"(?:\d{3,5}\s?)?(?:" + COUNTY_RE.pattern + r")[^\n]{2,40}?號")
+
+
+def has(text, pat, neg=None):
+    return bool(re.search(pat, text)) and not (neg and re.search(neg, text))
+
+
+def amen_from_text(t):
+    return dict(
+        toilet=has(t, r"廁所|厕所|水廁|洗手間|化妝室|公廁"),
+        water=has(t, r"水源|自來水|水龍頭|洗手台|取水|水廁|飲水"),
+        shower=has(t, r"淋浴|洗澡|沐浴|浴室|熱水澡|冲澡|沖澡|澡"),
+        power=has(t, r"小電|供電|用電|插座|電源|有電|插電|充電樁|充電椿", r"無電|沒電|不供電|不提供電|沒有電"),
+        h24=has(t, r"24\s*(小時|H|h|hr)"),
+        pet=has(t, r"寵物|毛孩|狗狗", r"(禁止|不可|不開放|謝絕|不得)[^\n]{0,4}(寵物|毛孩)|寵物[^\n]{0,4}(禁止|不可|謝絕)"),
+    )
+
+
+def view_of(name, t):
+    s = name + " " + t[:200]
+    if re.search(r"海|港|灘|灣|岸|燈塔", s): return "sea"
+    if re.search(r"湖|潭|水庫|埤", s): return "lake"
+    if re.search(r"山|林|嶺|溪|谷|茶|部落", s): return "mountain"
+    return None
+
+
+def fee_of(t):
+    if re.search(r"免費|不收費|免收費", t): return 0
+    if re.search(r"\d+\s*元|收費|清潔費|油香|隨喜", t): return 1
+    return None
+
+
+def placemarks(root):
+    for fo in root.iter(K + "Folder"):
+        fname = fo.find(K + "name").text
+        for p in fo.findall(K + "Placemark"):
+            c = p.find(".//" + K + "coordinates")
+            if c is None: continue
+            lng, lat = map(float, c.text.strip().split(",")[:2])
+            d = p.find(K + "description")
+            yield fname, (p.find(K + "name").text or "").strip(), lat, lng, d.text if d is not None else ""
+
+
+def build(partner_kml, all_kml):
+    out, seen = [], set()
+    # ---------- 特約 ----------
+    for _, name, lat, lng, raw in placemarks(ET.parse(partner_kml).getroot()):
+        t = clean(raw)
+        main = re.split(r"-=-=-\s*以上為特約內容|\(\(\(\s*棧點通規", t)[0].strip()
+        tags = set(re.findall(r"v\s*(特約平日|特約假日|車宿|淋浴|搭帳|餐食|住宿|雨棚|冰箱|專案特約|觀星|玩水|釣魚|溫泉|步道|充電椿)", main))
+        if "車宿" in tags: kind = "特約棧點"
+        elif "淋浴" in tags: kind = "特約澡點"
+        elif "住宿" in tags: kind = "特約住宿"
+        elif "餐食" in tags or re.search(r"餐|美食|小吃|咖啡|早餐|麵", name): kind = "特約餐飲"
+        else: kind = "特約店家"
+        a = amen_from_text(main)
+        if kind == "特約棧點":
+            a["toilet"] = a["water"] = True  # 棧點通規：棧點提供水廁
+        a["shower"] = a["shower"] or "淋浴" in tags
+        a["power"] = a["power"] or "充電椿" in tags
+        s = dict(n=name, la=round(lat, 6), ln=round(lng, 6), p=1, k=kind, d=main[:1500], **{k: 1 for k, v in a.items() if v})
+        for tg, key in [("搭帳", "tent"), ("雨棚", "canopy"), ("冰箱", "fridge"), ("餐食", "food"), ("住宿", "stay"), ("特約平日", "wd"), ("特約假日", "hd")]:
+            if tg in tags: s[key] = 1
+        out.append((s, t))
+        seen.add((name, round(lat, 4), round(lng, 4)))
+    # ---------- 一般（總圖） ----------
+    for folder, name, lat, lng, raw in placemarks(ET.parse(all_kml).getroot()):
+        if folder not in GENERAL_FOLDERS or (name, round(lat, 4), round(lng, 4)) in seen: continue
+        t = clean(raw)
+        t = re.sub(r"^(緯度|經度|熱水|update):[^\n]*\n?", "", t, flags=re.M)
+        t = re.sub(r"^memo:\s*", "", t, flags=re.M).strip()
+        kind = GENERAL_FOLDERS[folder]
+        a = amen_from_text(name + "\n" + t)
+        if kind == "澡點": a["shower"] = True
+        s = dict(n=name, la=round(lat, 6), ln=round(lng, 6), p=0, k=kind, d=t[:800], **{k: 1 for k, v in a.items() if v})
+        out.append((s, t))
+    # ---------- 共同欄位 ----------
+    spots = []
+    for i, (s, full) in enumerate(out, 1):
+        c = county_of(s["la"], s["ln"], full + " " + s["n"])
+        s.update(id=f"{'p' if s['p'] else 'g'}{i:04d}", c=c)
+        ph = PHONE_RE.findall(full)
+        if ph: s["tel"] = ph[0].replace(" ", "-")
+        ad = ADDR_RE.search(full)
+        if ad: s["ad"] = ad.group(0).strip()
+        f = fee_of(full)
+        if s["p"] and f is None: f = 1
+        if f is not None: s["fee"] = f
+        v = view_of(s["n"], s["d"])
+        if v: s["v"] = v
+        if not s["d"]: del s["d"]
+        spots.append(s)
+    return spots
+
+
+def fetch(mid, path):
+    url = f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1"
+    with urllib.request.urlopen(url, timeout=120) as r, open(path, "wb") as f:
+        f.write(r.read())
+    return path
+
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    if len(sys.argv) == 3:
+        pk, ak = sys.argv[1], sys.argv[2]
+    else:
+        import tempfile
+        tmp = tempfile.mkdtemp()
+        pk, ak = fetch(PARTNER_MID, os.path.join(tmp, "partner.kml")), fetch(ALL_MID, os.path.join(tmp, "all.kml"))
+    spots = build(pk, ak)
+    data = {
+        "version": datetime.date.today().isoformat(),
+        "source": {"name": "車床天地", "partnerMap": "https://lihi.cc/0gOg6", "allMap": "https://lihi.cc/PFepV",
+                   "site": "https://bedincar.tw/", "group": "https://facebook.com/groups/bedincar/"},
+        "note": "資料整理自車床天地公開地圖，設施由說明文字自動判讀，實際情況與特約內容請以現場及官方公告為準。",
+        "spots": spots,
+    }
+    with open(os.path.join(here, "spots.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    from collections import Counter
+    print(len(spots), Counter(s["k"] for s in spots).most_common(), Counter(s["c"] for s in spots).most_common())
