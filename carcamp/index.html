@@ -88,7 +88,18 @@ main{max-width:760px;margin:0 auto;padding:12px 16px calc(96px + env(safe-area-i
 .card:active{border-color:var(--line)}
 .dist{flex:none;width:58px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0}
 .dist b{font-family:var(--f-mono);font-size:17px;line-height:1.1}
-.dist span{font-size:11px;color:var(--muted)}
+.dist span{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.dist i{font-style:normal;font-size:10.5px;color:var(--teal);margin-top:2px;white-space:nowrap}
+.dist i.warn{color:var(--danger)}
+.dist{width:66px}
+.notice.warn{background:#fde7e1;color:#8c2a17}
+:root[data-theme="dark"] .notice.warn{background:#3b1d16;color:#f6b7a6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .notice.warn{background:#3b1d16;color:#f6b7a6}}
+.distrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.distrow>div{background:var(--surface);border-radius:12px;padding:8px 12px;box-shadow:var(--shadow)}
+.distrow span{display:block;font-size:12px;color:var(--muted)}
+.distrow b{font-size:15px}
+.warn-t{color:var(--danger);margin:-4px 0 10px}
 .card .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .card h3{margin:0;font-size:16px;line-height:1.35;font-weight:700}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
@@ -238,6 +249,7 @@ a.btn{text-decoration:none}
  <div class="bar">
   <select class="sel" id="kind" aria-label="類型"></select>
   <select class="sel" id="region" aria-label="地區"></select>
+  <select class="sel" id="town" aria-label="鄉鎮" hidden></select>
   <select class="sel" id="radius" aria-label="距離">
    <option value="10">10 km 內</option><option value="30" selected>30 km 內</option><option value="50">50 km 內</option><option value="100">100 km 內</option><option value="0">不限距離</option>
   </select>
@@ -259,6 +271,6 @@ a.btn{text-decoration:none}
 <div class="toast" id="toast"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
