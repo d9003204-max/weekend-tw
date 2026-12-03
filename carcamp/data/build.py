@@ -3,12 +3,13 @@
 用法：
   python3 data/build.py            # 從 Google 我的地圖下載最新 KML 後轉檔
   python3 data/build.py a.kml b.kml  # 用已下載的 KML（特約地圖、車床總圖）轉檔
+  鄉鎮界線自動從 npm 下載 taiwan-atlas；離線時可設 TOWNS_JSON=towns-10t.json
 
 資料來源（車床天地公開地圖）：
   特約地圖 https://lihi.cc/0gOg6  -> mid=1Jdztdx0GIv_EwgYF2yxc1qtJQec
   車床總圖 https://lihi.cc/PFepV  -> mid=1Q3JWYBEf6JQC8M4ei6cEojTesjg
 """
-import html, json, math, re, sys, urllib.request, datetime, os, xml.etree.ElementTree as ET
+import html, io, json, math, re, sys, tarfile, urllib.request, datetime, os, xml.etree.ElementTree as ET
 
 PARTNER_MID = "1Jdztdx0GIv_EwgYF2yxc1qtJQec"
 ALL_MID = "1Q3JWYBEf6JQC8M4ei6cEojTesjg"
@@ -40,6 +41,72 @@ def km(a, b):
     r = math.pi / 180
     h = math.sin((b[0] - a[0]) * r / 2) ** 2 + math.cos(a[0] * r) * math.cos(b[0] * r) * math.sin((b[1] - a[1]) * r / 2) ** 2
     return 12742 * math.asin(math.sqrt(h))
+
+
+# ---------- 鄉鎮界線（內政部 1:1 萬，taiwan-atlas TopoJSON） ----------
+ATLAS_URL = "https://registry.npmjs.org/taiwan-atlas/-/taiwan-atlas-2021.9.20.tgz"
+
+
+class Towns:
+    """點落在哪個鄉鎮市區：先做多邊形判斷，落在海上（漁港、海灘常見）則取最近的鄉鎮邊界。"""
+
+    def __init__(self, topo):
+        sx, sy = topo["transform"]["scale"]; tx, ty = topo["transform"]["translate"]
+        arcs = []
+        for arc in topo["arcs"]:
+            x = y = 0; pts = []
+            for dx, dy in arc:
+                x += dx; y += dy; pts.append((x * sx + tx, y * sy + ty))
+            arcs.append(pts)
+        def ring(idx):
+            out = []
+            for i in idx:
+                a = arcs[i] if i >= 0 else arcs[~i][::-1]
+                out.extend(a if not out else a[1:])
+            return out
+        self.items = []
+        for g in topo["objects"]["towns"]["geometries"]:
+            polys = [g["arcs"]] if g["type"] == "Polygon" else g["arcs"]
+            rings = [[ring(r) for r in poly] for poly in polys]
+            xs = [p[0] for poly in rings for p in poly[0]]; ys = [p[1] for poly in rings for p in poly[0]]
+            pr = g["properties"]
+            county = pr["COUNTYNAME"]
+            town = pr["TOWNNAME"]
+            if county in ("嘉義市", "新竹市"): town = county  # 與同名縣合併顯示，市區不再細分
+            c = county.replace("臺", "台").rstrip("縣市").replace("連江", "馬祖")
+            self.items.append((c, town, (min(xs), min(ys), max(xs), max(ys)), rings))
+
+    @staticmethod
+    def _inside(x, y, ring):
+        c = False; j = len(ring) - 1
+        for i in range(len(ring)):
+            xi, yi = ring[i]; xj, yj = ring[j]
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi: c = not c
+            j = i
+        return c
+
+    def lookup(self, lat, lng):
+        for c, t, (x0, y0, x1, y1), rings in self.items:
+            if x0 <= lng <= x1 and y0 <= lat <= y1:
+                for poly in rings:
+                    if self._inside(lng, lat, poly[0]) and not any(self._inside(lng, lat, h) for h in poly[1:]):
+                        return c, t, True
+        best, bd = None, 1e9
+        for c, t, (x0, y0, x1, y1), rings in self.items:
+            if x0 - .3 <= lng <= x1 + .3 and y0 - .3 <= lat <= y1 + .3:
+                for poly in rings:
+                    for x, y in poly[0][::3]:
+                        d = (x - lng) ** 2 + (y - lat) ** 2
+                        if d < bd: bd, best = d, (c, t)
+        return (best[0], best[1], False) if best else (None, None, False)
+
+
+def load_towns(path=None):
+    if path:
+        return Towns(json.load(open(path, encoding="utf-8")))
+    with urllib.request.urlopen(ATLAS_URL, timeout=120) as r:
+        tf = tarfile.open(fileobj=io.BytesIO(r.read()))
+        return Towns(json.load(tf.extractfile("package/towns-10t.json")))
 
 
 def county_of(lat, lng, text):
@@ -80,10 +147,15 @@ def amen_from_text(t):
 
 
 def view_of(name, t):
-    s = name + " " + t[:200]
-    if re.search(r"海|港|灘|灣|岸|燈塔", s): return "sea"
-    if re.search(r"湖|潭|水庫|埤", s): return "lake"
-    if re.search(r"山|林|嶺|溪|谷|茶|部落", s): return "mountain"
+    # 名稱優先；地名中的「山」（中山、鳳山…）容易誤判，山景只認明確字詞
+    n = re.sub(r"(中山|鳳山|岡山|旗山|山路|山區|山莊路)", "", name)
+    if re.search(r"海|港|灘|灣|燈塔|漁|七星潭", n): return "sea"
+    if re.search(r"湖|潭|水庫|埤", n): return "lake"
+    if re.search(r"山$|嶺|林道|部落|山莊|登山|森林|茶園|高山|農場|神木|雲海", n): return "mountain"
+    d = t[:300]
+    if re.search(r"海景|海邊|看海|海灘|面海|海岸", d): return "sea"
+    if re.search(r"湖景|湖邊|湖畔|水庫", d): return "lake"
+    if re.search(r"山景|雲海|高山|山上|海拔|星空", d): return "mountain"
     return None
 
 
@@ -100,11 +172,12 @@ def placemarks(root):
             c = p.find(".//" + K + "coordinates")
             if c is None: continue
             lng, lat = map(float, c.text.strip().split(",")[:2])
+            if not (21.8 < lat < 26.5 and 118 < lng < 122.2): continue  # 排除海外特約
             d = p.find(K + "description")
             yield fname, (p.find(K + "name").text or "").strip(), lat, lng, d.text if d is not None else ""
 
 
-def build(partner_kml, all_kml):
+def build(partner_kml, all_kml, towns=None):
     out, seen = [], set()
     # ---------- 特約 ----------
     for _, name, lat, lng, raw in placemarks(ET.parse(partner_kml).getroot()):
@@ -140,8 +213,11 @@ def build(partner_kml, all_kml):
     # ---------- 共同欄位 ----------
     spots = []
     for i, (s, full) in enumerate(out, 1):
-        c = county_of(s["la"], s["ln"], full + " " + s["n"])
+        c, t, _ = towns.lookup(s["la"], s["ln"]) if towns else (None, None, False)
+        if not c or c not in REGION_OF:
+            c, t = county_of(s["la"], s["ln"], full + " " + s["n"]), None
         s.update(id=f"{'p' if s['p'] else 'g'}{i:04d}", c=c)
+        if t: s["t"] = t
         ph = PHONE_RE.findall(full)
         if ph: s["tel"] = ph[0].replace(" ", "-")
         ad = ADDR_RE.search(full)
@@ -165,13 +241,14 @@ def fetch(mid, path):
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
+    towns = load_towns(os.environ.get("TOWNS_JSON"))
     if len(sys.argv) == 3:
         pk, ak = sys.argv[1], sys.argv[2]
     else:
         import tempfile
         tmp = tempfile.mkdtemp()
         pk, ak = fetch(PARTNER_MID, os.path.join(tmp, "partner.kml")), fetch(ALL_MID, os.path.join(tmp, "all.kml"))
-    spots = build(pk, ak)
+    spots = build(pk, ak, towns)
     data = {
         "version": datetime.date.today().isoformat(),
         "source": {"name": "車床天地", "partnerMap": "https://lihi.cc/0gOg6", "allMap": "https://lihi.cc/PFepV",
@@ -183,3 +260,4 @@ if __name__ == "__main__":
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     from collections import Counter
     print(len(spots), Counter(s["k"] for s in spots).most_common(), Counter(s["c"] for s in spots).most_common())
+    print("無鄉鎮:", sum(1 for s in spots if "t" not in s), "鄉鎮數:", len({(s["c"], s.get("t")) for s in spots}))

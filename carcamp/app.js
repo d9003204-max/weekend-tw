@@ -54,9 +54,14 @@ const PAGE = 60;
 
 const state = {
   spots: [], pos: null, posReal: false, cat: "all", filters: new Set(store.get("filters", [])),
-  kind: store.get("kind", "stay"), region: store.get("region", "near"), radius: +store.get("radius", 30), view: "list", q: "", shown: PAGE,
+  kind: store.get("kind", "stay"), region: store.get("region", "near"), town: store.get("town", ""), radius: +store.get("radius", 30), view: "list", q: "", shown: PAGE,
   favs: new Set(store.get("favs", [])), mine: store.get("mine", []), meta: {},
+  acc: null, posTime: 0, locErr: "",
 };
+// 開車距離快取：key = 位置(約 100 m 格) + 泊點 id
+const road = new Map();
+let roadBusy = false, roadFailKey = "";
+const posKey = () => state.pos ? `${state.pos.lat.toFixed(3)},${state.pos.lng.toFixed(3)}` : "";
 
 /* ---------- 工具 ---------- */
 function km(a, b) {
@@ -71,13 +76,36 @@ function nearestCounty(p) {
   for (const [c, [la, ln]] of Object.entries(CENTERS)) { const d = km(p, { lat: la, lng: ln }); if (d < bd) { bd = d; best = c; } }
   return best;
 }
+const fmtMin = t => t < 3600 ? `約 ${Math.max(1, Math.round(t / 60))} 分` : `約 ${Math.floor(t / 3600)} 時 ${Math.round(t % 3600 / 60)} 分`;
+
+/* 開車距離：用 OSRM 公開路線服務一次查多個目的地；失敗時維持直線距離 */
+async function fetchRoad(spots) {
+  const key = posKey();
+  if (!spots.length || roadBusy || roadFailKey === key || !navigator.onLine) return;
+  roadBusy = true;
+  try {
+    for (let i = 0; i < spots.length; i += 60) {
+      const chunk = spots.slice(i, i + 60);
+      const coords = [[state.pos.lng, state.pos.lat], ...chunk.map(s => [s.lng, s.lat])].map(c => c[0].toFixed(5) + "," + c[1].toFixed(5)).join(";");
+      const r = await fetch(`https://router.project-osrm.org/table/v1/driving/${coords}?sources=0&annotations=distance,duration`);
+      const j = await r.json();
+      if (j.code !== "Ok") throw new Error(j.code);
+      chunk.forEach((s, k) => {
+        const d = j.distances[0][k + 1], t = j.durations[0][k + 1];
+        road.set(key + "|" + s.id, d != null ? { d: d / 1000, t } : { d: null, t: null, none: true });
+      });
+    }
+  } catch { roadFailKey = key; }
+  roadBusy = false;
+  if (posKey() === key) render();
+}
 const feeText = s => s.price || (s.fee === 0 ? "免費" : s.fee === 1 ? "收費" : "費用未註明");
 
 /* ---------- 資料 ---------- */
 // 把 spots.json 的精簡欄位轉成程式用的欄位
 function norm(r) {
   return {
-    id: r.id, name: r.n, lat: r.la, lng: r.ln, partner: !!r.p, type: r.k, county: r.c, region: COUNTY_OF[r.c] || "",
+    id: r.id, name: r.n, lat: r.la, lng: r.ln, partner: !!r.p, type: r.k, county: r.c, town: r.t || "", region: COUNTY_OF[r.c] || "",
     note: r.d || "", tel: r.tel || "", addr: r.ad || "", fee: r.fee ?? null, view: r.v || null,
     toilet: !!r.toilet, water: !!r.water, shower: !!r.shower, power: !!r.power, h24: !!r.h24, pet: !!r.pet,
     tent: !!r.tent, canopy: !!r.canopy, fridge: !!r.fridge, food: !!r.food, stay: !!r.stay, wd: !!r.wd, hd: !!r.hd,
@@ -95,25 +123,54 @@ async function loadData() {
 }
 
 /* ---------- 定位 ---------- */
+let watchId = null;
+function gotPos(p, manual) {
+  const np = { lat: p.coords.latitude, lng: p.coords.longitude };
+  const moved = !state.posReal || km(state.pos, np) > 0.2;
+  state.pos = np; state.posReal = true; state.acc = p.coords.accuracy; state.posTime = Date.now(); state.locErr = "";
+  store.set("lastPos", { ...np, t: state.posTime });
+  $("#loc").className = "loc";
+  $("#locText").textContent = `你在 ${nearestCounty(np)} 附近 · 精準度 ±${state.acc < 1000 ? Math.round(state.acc) + " m" : (state.acc / 1000).toFixed(1) + " km"}`;
+  if (manual && state.region !== "near") { state.region = "near"; state.town = ""; syncControls(); }
+  if (moved || manual) render(true);
+  if (manual) toast("已更新位置");
+}
 function locate(manual) {
   $("#loc").className = "loc wait"; $("#locText").textContent = "定位中…";
-  if (!("geolocation" in navigator)) return locFail("此裝置不支援定位");
+  if (!("geolocation" in navigator)) return locFail("unsupported");
   navigator.geolocation.getCurrentPosition(p => {
-    state.pos = { lat: p.coords.latitude, lng: p.coords.longitude }; state.posReal = true;
-    store.set("lastPos", state.pos);
-    $("#loc").className = "loc";
-    $("#locText").textContent = `你在 ${nearestCounty(state.pos)} 附近 · 精準度 ±${Math.round(p.coords.accuracy)} m`;
-    if (manual && state.region !== "near") state.region = "near";
-    syncControls(); render(true);
-    if (manual) toast("已更新位置");
-  }, err => locFail(err.code === 1 ? "未允許定位" : "定位逾時"), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    gotPos(p, manual);
+    // 持續追蹤：移動超過 200 m 才重算，邊開車邊看也會更新
+    if (watchId == null) watchId = navigator.geolocation.watchPosition(q => gotPos(q, false), () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
+  }, err => locFail(err.code === 1 ? "denied" : "timeout"), { enableHighAccuracy: true, timeout: 15000, maximumAge: manual ? 0 : 30000 });
 }
-function locFail(msg) {
+function locFail(code) {
+  if (state.posReal) { $("#loc").className = "loc"; toast("無法更新位置，沿用目前位置"); return; }
   const last = store.get("lastPos", null);
-  state.pos = last || { lat: DEFAULT_POS.lat, lng: DEFAULT_POS.lng }; state.posReal = false;
+  state.pos = last ? { lat: last.lat, lng: last.lng } : { lat: DEFAULT_POS.lat, lng: DEFAULT_POS.lng };
+  state.posReal = false; state.locErr = code; state.posTime = last?.t || 0;
+  const msg = { denied: "未允許定位", timeout: "定位逾時", unsupported: "此裝置不支援定位" }[code];
   $("#loc").className = "loc err";
-  $("#locText").textContent = `${msg} · 以${last ? "上次位置" : DEFAULT_POS.label}計算距離`;
+  $("#locText").textContent = `${msg} · 距離以${last ? "上次位置" : "台北車站"}計算`;
   render(true);
+}
+function ago(t) {
+  if (!t) return "";
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 60 ? `${m} 分鐘前` : m < 1440 ? `${Math.round(m / 60)} 小時前` : `${Math.round(m / 1440)} 天前`;
+}
+function openLocHelp() {
+  openSheet(`
+    ${sheetHead("開啟定位")}
+    <div class="sec tips"><p class="dim" style="margin-bottom:10px">iPhone 拒絕過一次後就不會再跳出詢問，請依序檢查：</p><ol>
+      <li><b>定位服務</b>：設定 → 隱私權與安全性 → 定位服務 → 開啟；往下點「Safari 網站」→ 選「使用 App 期間」或「下次詢問」，並開啟「精確位置」。</li>
+      <li><b>這個網站</b>：Safari 網址列左側選單 →「網站設定」→ 位置 →「允許」或「詢問」。</li>
+      <li><b>Safari 整體</b>：設定 → App → Safari → 位置 →「允許」或「詢問」。</li>
+      <li>回到本 App 按「重新定位」。若已加入主畫面，請先完全關閉 App 再開啟。</li>
+    </ol></div>
+    <div class="sec"><h4>Android（Chrome）</h4><div class="dim">網址列左側鎖頭 → 權限 → 位置 → 允許；並確認手機的「定位」已開啟。</div></div>
+    <button class="btn pri block" id="helpRetry">${ico("gps")}重新定位</button>`);
+  $("#helpRetry").onclick = () => { closeSheet(); locate(true); };
 }
 
 /* ---------- 篩選 ---------- */
@@ -123,7 +180,7 @@ function baseFiltered() {
   if (kinds) list = list.filter(s => s.mine || kinds.includes(s.type));
   for (const k of state.filters) { const f = FILTERS.find(x => x.k === k); if (f) list = list.filter(f.test || (s => s[k])); }
   const q = state.q.trim().toLowerCase();
-  if (q) list = list.filter(s => (s.name + " " + s.county + " " + s.type + " " + s.addr + " " + s.note).toLowerCase().includes(q));
+  if (q) list = list.filter(s => (s.name + " " + s.county + " " + s.town + " " + s.type + " " + s.addr + " " + s.note).toLowerCase().includes(q));
   return list;
 }
 function filtered() {
@@ -139,14 +196,14 @@ function filtered() {
       if (inR.length) list = inR; else { list.sort((a, b) => a.d - b.d); list = list.slice(0, 10); fallback = true; }
     }
   } else if (REGIONS[state.region]) list = list.filter(x => x.s.region === state.region);
-  else if (state.region !== "all") list = list.filter(x => x.s.county === state.region);
+  else if (state.region !== "all") list = list.filter(x => x.s.county === state.region && (!state.town || x.s.town === state.town));
   list.sort((a, b) => (a.d ?? 0) - (b.d ?? 0));
   return { list, fallback };
 }
 function counts() {
   const base = baseFiltered();
   const inArea = state.region === "near" || state.region === "all" ? base
-    : base.filter(s => REGIONS[state.region] ? s.region === state.region : s.county === state.region);
+    : base.filter(s => REGIONS[state.region] ? s.region === state.region : s.county === state.region && (!state.town || s.town === state.town));
   $("#n-all").textContent = inArea.length;
   $("#n-partner").textContent = inArea.filter(s => s.partner).length;
   $("#n-general").textContent = inArea.filter(s => !s.partner).length;
@@ -168,31 +225,45 @@ function render(refit) {
   const { list, fallback } = filtered();
   const near = state.region === "near";
   const catName = { all: "車泊點", partner: "車床天地特約點", general: "一般泊點", fav: "收藏" }[state.cat];
-  $("#sumTitle").textContent = state.cat === "fav" ? "我的收藏" : (near ? "附近的" : (state.region === "all" ? "全台" : state.region)) + catName;
-  $("#sumSub").textContent = `${list.length} 處 · ${KINDS[state.kind].label}` + (near && state.radius && !fallback && !state.q && state.cat !== "fav" ? ` · ${state.radius} km 內` : "");
+  $("#sumTitle").textContent = state.cat === "fav" ? "我的收藏" : (near ? "附近的" : (state.region === "all" ? "全台" : state.region + (state.town ? " " + state.town : ""))) + catName;
+  $("#sumSub").textContent = `${list.length} 處 · ${KINDS[state.kind].label}` + (near && state.radius && !fallback && !state.q && state.cat !== "fav" ? ` · 直線 ${state.radius} km 內` : "");
 
   let notice = "";
-  if (fallback) notice = `<div class="notice">${ico("pin")}<span>${state.radius} km 內沒有符合條件的地點，以下為距離最近的 ${list.length} 處。</span></div>`;
-  else if (state.pos && !state.posReal && near) notice = `<div class="notice">${ico("gps")}<span>尚未取得你的位置，距離以${store.get("lastPos", null) ? "上次位置" : "台北車站"}計算。</span><button id="retryLoc">重新定位</button></div>`;
+  if (state.pos && !state.posReal && state.locErr) {
+    const last = store.get("lastPos", null);
+    notice = `<div class="notice warn">${ico("gps")}<span><b>距離不是從你目前的位置算的</b><br>${state.locErr === "denied" ? "定位未開啟，" : ""}目前以${last ? `上次定位位置（${ago(last.t) || "時間不明"}）` : "台北車站"}計算。</span>`
+      + (state.locErr === "denied" ? `<button id="locHelp">如何開啟</button>` : `<button id="retryLoc">重新定位</button>`) + `</div>`;
+  } else if (state.posReal && state.acc > 1500) notice = `<div class="notice">${ico("gps")}<span>定位精準度較低（±${(state.acc / 1000).toFixed(1)} km），距離可能有誤差。請開啟「精確位置」或到戶外再試。</span><button id="retryLoc">重新定位</button></div>`;
+  if (fallback) notice += `<div class="notice">${ico("pin")}<span>${state.radius} km 內沒有符合條件的地點，以下為距離最近的 ${list.length} 處。</span></div>`;
   $("#notice").innerHTML = notice;
   $("#retryLoc")?.addEventListener("click", () => locate(true));
+  $("#locHelp")?.addEventListener("click", openLocHelp);
 
   if (!list.length) {
     $("#list").innerHTML = `<div class="empty">${ico("van")}<div>${state.cat === "fav" ? "還沒有收藏，打開泊點後點「收藏」" : "找不到符合條件的地點"}</div>${state.cat === "fav" ? "" : `<button class="btn ghost" id="clearF">清除篩選條件</button>`}</div>`;
     $("#clearF")?.addEventListener("click", () => { state.filters.clear(); state.q = ""; $("#q").value = ""; state.cat = "all"; state.kind = "stay"; syncControls(); render(true); });
   } else {
     const page = list.slice(0, state.shown);
-    $("#list").innerHTML = page.map(({ s, d }) => `
+    const useRoad = state.posReal && state.cat !== "fav";
+    const key = posKey();
+    if (useRoad) {
+      for (const x of page) { const v = road.get(key + "|" + x.s.id); x.r = v && !v.none ? v : null; x.tried = !!v; }
+      // 已取得開車距離者依開車距離排序，避免「近的排後面」
+      if (page.some(x => x.r)) page.sort((a, b) => (a.r?.d ?? a.d * 1.35) - (b.r?.d ?? b.d * 1.35));
+    }
+    $("#list").innerHTML = page.map(({ s, d, r }) => `
       <button class="card${s.partner ? " is-p" : ""}" data-id="${esc(s.id)}">
-        <div class="dist">${d != null ? `<b>${fmtKm(d)}</b><span>${kmUnit(d)}</span>` : `<b>—</b>`}</div>
+        <div class="dist">${r ? `<b>${fmtKm(r.d)}</b><span>公里·開車</span><i>${fmtMin(r.t)}</i>`
+          : d != null ? `<b>${fmtKm(d)}</b><span>${kmUnit(d)}·直線</span>${state.posReal ? "" : `<i class="warn">非目前位置</i>`}` : `<b>—</b>`}</div>
         <div class="body">
           <h3>${esc(s.name)}${state.favs.has(s.id) ? ` <svg class="ico fav"><use href="#i-star"/></svg>` : ""}</h3>
-          <div class="meta">${badge(s)}<span class="badge u">${esc(KIND_LABEL[s.type] || s.type)}</span>${s.mine ? `<span class="badge u">我新增</span>` : ""}<span>${esc(s.county)}${s.view ? " · " + VIEW_LABEL[s.view] : ""}</span></div>
+          <div class="meta">${badge(s)}<span class="badge u">${esc(KIND_LABEL[s.type] || s.type)}</span>${s.mine ? `<span class="badge u">我新增</span>` : ""}<span>${esc(s.county)}${s.town ? " " + esc(s.town) : ""}${s.view ? " · " + VIEW_LABEL[s.view] : ""}</span></div>
           <div class="amen">${amenHTML(s)}</div>
         </div>
       </button>`).join("")
       + (list.length > state.shown ? `<button class="btn ghost more" id="more">顯示更多（還有 ${list.length - state.shown} 處）</button>` : "");
     $("#more")?.addEventListener("click", () => { state.shown += PAGE; render(); });
+    if (useRoad) fetchRoad(page.filter(x => !x.tried).map(x => x.s));
   }
   const src = state.meta.source || {};
   $("#foot").innerHTML = `資料整理自 <a href="${esc(src.partnerMap)}" target="_blank" rel="noopener">車床天地特約地圖</a>、<a href="${esc(src.allMap)}" target="_blank" rel="noopener">車床總圖</a> · 版本 ${esc(state.meta.version || "")}<br>${esc(state.meta.note || "")}`;
@@ -205,8 +276,22 @@ function syncControls() {
   document.querySelectorAll(".views button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === state.view));
   $("#region").value = state.region; $("#radius").value = state.radius; $("#kind").value = state.kind;
   $("#radius").hidden = state.region !== "near";
+  fillTowns();
   state.shown = PAGE;
-  store.set("filters", [...state.filters]); store.set("region", state.region); store.set("radius", state.radius); store.set("kind", state.kind);
+  store.set("filters", [...state.filters]); store.set("region", state.region); store.set("radius", state.radius); store.set("kind", state.kind); store.set("town", state.town);
+}
+// 縣市選定後，列出該縣市有泊點的鄉鎮（依數量排序）
+function fillTowns() {
+  const sel = $("#town");
+  const isCounty = !!COUNTY_OF[state.region];
+  sel.hidden = !isCounty;
+  if (!isCounty) { state.town = ""; return; }
+  const cnt = {};
+  for (const s of allSpots()) if (s.county === state.region && s.town) cnt[s.town] = (cnt[s.town] || 0) + 1;
+  const towns = Object.keys(cnt).sort((a, b) => a.localeCompare(b, "zh-Hant-TW"));
+  if (state.town && !cnt[state.town]) state.town = "";
+  sel.innerHTML = `<option value="">全部鄉鎮</option>` + towns.map(t => `<option value="${esc(t)}">${esc(t)}（${cnt[t]}）</option>`).join("");
+  sel.value = state.town;
 }
 
 /* ---------- 地圖（canvas 繪製，數千點也順） ---------- */
@@ -285,7 +370,9 @@ function openDetail(id) {
   openSheet(`
     ${sheetHead(esc(s.name))}
     <div class="sh-sub">${badge(s)}<span class="badge u">${esc(KIND_LABEL[s.type] || s.type)}</span>${s.mine ? `<span class="badge u">我新增</span>` : ""}
-      <span>${esc(s.region)} · ${esc(s.county)}</span>${d != null ? `<span>· ${fmtKm(d)} ${kmUnit(d)}${state.posReal ? "" : "（以預設點計）"}</span>` : ""}</div>
+      <span>${esc(s.county)}${s.town ? " " + esc(s.town) : ""}</span></div>
+    ${d != null ? `<div class="distrow"><div><span>直線距離</span><b>${fmtKm(d)} ${kmUnit(d)}</b></div><div id="roadInfo"><span>開車</span><b>${state.posReal ? "計算中…" : "—"}</b></div></div>
+      ${state.posReal ? "" : `<p class="dim warn-t">距離以${store.get("lastPos", null) ? "上次定位位置" : "台北車站"}計算，非你目前的位置。</p>`}` : ""}
     ${s.partner && (s.wd || s.hd) ? `<div class="pdays">${ico("star")}<span>${[s.wd && "平日特約", s.hd && "假日特約"].filter(Boolean).join("．")}　入場前請先聯繫並報會員編號</span></div>` : ""}
     <div class="actions first">
       <a class="btn pri wide" href="${gmap}" target="_blank" rel="noopener">${ico("nav")}Google 地圖導航</a>
@@ -331,6 +418,20 @@ function openDetail(id) {
     state.favs.delete(s.id); store.set("favs", [...state.favs]); closeSheet(); render(); toast("已刪除");
   });
   loadWeather(s);
+  if (state.posReal) loadRoute(s);
+}
+async function loadRoute(s) {
+  const el = $("#roadInfo"); if (!el) return;
+  const cached = road.get(posKey() + "|" + s.id);
+  const show = v => { if ($("#roadInfo") === el) el.innerHTML = v && v.d != null ? `<span>開車（路線估算）</span><b>${fmtKm(v.d)} 公里 · ${fmtMin(v.t)}</b>` : `<span>開車</span><b>無法估算</b>`; };
+  if (cached) return show(cached.none ? null : cached);
+  try {
+    const u = `https://router.project-osrm.org/route/v1/driving/${state.pos.lng.toFixed(5)},${state.pos.lat.toFixed(5)};${s.lng.toFixed(5)},${s.lat.toFixed(5)}?overview=false`;
+    const j = await (await fetch(u)).json();
+    if (j.code !== "Ok") throw 0;
+    const v = { d: j.routes[0].distance / 1000, t: j.routes[0].duration };
+    road.set(posKey() + "|" + s.id, v); show(v);
+  } catch { show(null); }
 }
 
 /* ---------- 新增／編輯自建泊點 ---------- */
@@ -417,7 +518,7 @@ function openSettings() {
       <p class="dim">自建泊點 ${state.mine.length} 處、收藏 ${state.favs.size} 處。</p>
       <div class="actions"><button class="btn ghost" id="exp">匯出備份</button><button class="btn ghost" id="imp">匯入備份</button></div></div>
     <input type="file" id="file" accept="application/json,.json" hidden>
-    <p class="foot">地圖 © OpenStreetMap 貢獻者 · 天氣 Open-Meteo</p>`);
+    <p class="foot">地圖 © OpenStreetMap 貢獻者 · 天氣 Open-Meteo · 開車距離 OSRM</p>`);
   $("#theme").value = store.get("theme", "auto");
   $("#theme").onchange = e => { store.set("theme", e.target.value); applyTheme(); };
   $("#imp").onclick = () => $("#file").click();
@@ -453,7 +554,8 @@ function initControls() {
   $("#kind").onchange = e => { state.kind = e.target.value; syncControls(); render(true); };
   $("#region").innerHTML = `<option value="near">我附近</option><option value="all">全台</option>` +
     Object.entries(REGIONS).map(([r, cs]) => `<optgroup label="${r}"><option value="${r}">${r}全部</option>${cs.map(c => `<option value="${c}">${c}</option>`).join("")}</optgroup>`).join("");
-  $("#region").onchange = e => { state.region = e.target.value; syncControls(); render(true); };
+  $("#region").onchange = e => { state.region = e.target.value; state.town = ""; syncControls(); render(true); };
+  $("#town").onchange = e => { state.town = e.target.value; syncControls(); render(true); };
   $("#radius").onchange = e => { state.radius = +e.target.value; syncControls(); render(true); };
   $("#seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; state.cat = b.dataset.cat; syncControls(); render(true); };
   document.querySelectorAll(".views button").forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -473,8 +575,10 @@ function initControls() {
   initControls();
   $("#list").innerHTML = `<div class="empty">${ico("van")}<div>載入泊點資料中…</div></div>`;
   await loadData();
-  state.pos = store.get("lastPos", null) || { lat: DEFAULT_POS.lat, lng: DEFAULT_POS.lng };
-  render(true);
+  const last = store.get("lastPos", null);
+  state.pos = last ? { lat: last.lat, lng: last.lng } : { lat: DEFAULT_POS.lat, lng: DEFAULT_POS.lng };
+  state.posTime = last?.t || 0;
+  syncControls(); render(true);
   locate(false);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
