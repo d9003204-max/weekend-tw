@@ -1,4 +1,27 @@
 {
+ "weekOf": "2026-12-04",
+ "range": "12/4（五）– 12/13（日）",
+ "generatedAt": "2026-12-04",
+ "pick": {
+  "city": "新北",
+  "food": [
+   {
+    "kind": "餐廳",
+    "name": "南美觀園",
+    "note": "板橋民族路58號，傳承西門町三代手藝的日式洋食老店，步行可達市民廣場一帶",
+    "url": "https://www.bella.tw/articles/Travel&foodies/47585"
+   },
+   {
+    "kind": "糕餅",
+    "name": "長興餅店",
+    "note": "板橋南門街58號的百年餅店，買漢餅當伴手禮",
+    "url": "https://supertaste.tvbs.com.tw/food/346697"
+   }
+  ],
+  "reason": "19 組卡司免費入場，12/12 盧廣仲、12/13 玖壹壹壓軸，還首度加入虛擬歌手共演。下午先逛新北歡樂耶誕城燈區、到府中一帶吃老店，傍晚再進場卡位最剛好。",
+  "title": "萌幻巨星耶誕演唱會",
+  "when": "12/12（六）–12/13（日）18:00–22:00"
+ },
  "cities": [
   {
    "events": [
@@ -261,6 +284,14 @@
     {
      "category": "燈節",
      "date": "12/12",
+     "food": [
+      {
+       "kind": "麵食",
+       "name": "唐草園",
+       "note": "米其林必比登推介，竹北市台科路113號，招牌蒸餃與眷村麵食；距縣府需開車前往",
+       "url": "https://guide.michelin.com/tw/zh_TW/northern-taiwan/hsinchu-county_2853127/restaurant/tang-tsao-yuan"
+      }
+     ],
      "price": "免費",
      "reason": "150 攤美食文創市集＋親子區，17:30 點燈前到最好。",
      "recommended": true,
@@ -582,6 +613,14 @@
     {
      "category": "市集",
      "date": "12/12–13",
+     "food": [
+      {
+       "kind": "餐廳",
+       "name": "奇美食品幸福工廠",
+       "note": "仁德區機場路1008號，煎餃水餃吃到飽，現場抽號碼牌不接受預約，假日早點去",
+       "url": "https://supertaste.tvbs.com.tw/travel/359849"
+      }
+     ],
      "reason": "13 米聖誕樹 17:30 後點燈，傍晚到最美。",
      "recommended": true,
      "time": "14:00–22:00",
@@ -979,28 +1018,5 @@
    "tagline": "四鄉五島步道慢遊打卡"
   }
  ],
- "generatedAt": "2026-12-04",
- "noData": [],
- "pick": {
-  "city": "新北",
-  "food": [
-   {
-    "kind": "餐廳",
-    "name": "南美觀園",
-    "note": "板橋民族路58號，傳承西門町三代手藝的日式洋食老店，步行可達市民廣場一帶",
-    "url": "https://www.bella.tw/articles/Travel&foodies/47585"
-   },
-   {
-    "kind": "糕餅",
-    "name": "長興餅店",
-    "note": "板橋南門街58號的百年餅店，買漢餅當伴手禮",
-    "url": "https://supertaste.tvbs.com.tw/food/346697"
-   }
-  ],
-  "reason": "19 組卡司免費入場，12/12 盧廣仲、12/13 玖壹壹壓軸，還首度加入虛擬歌手共演。下午先逛新北歡樂耶誕城燈區、到府中一帶吃老店，傍晚再進場卡位最剛好。",
-  "title": "萌幻巨星耶誕演唱會",
-  "when": "12/12（六）–12/13（日）18:00–22:00"
- },
- "range": "12/4（五）– 12/13（日）",
- "weekOf": "2026-12-04"
+ "noData": []
 }
