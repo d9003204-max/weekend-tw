@@ -3,827 +3,1004 @@
   {
    "events": [
     {
-     "category": "市集",
-     "date": "12/5–6",
-     "price": "免費",
-     "reason": "只開兩天，下午逛市集、傍晚拍 101 聖誕樹，適合週末輕鬆走走。",
-     "recommended": true,
-     "time": "13:00–20:00",
-     "title": "台北101 奇蹟光聖誕慶典市集",
-     "url": "https://www.storm.mg/lifestyle/11186635",
-     "venue": "台北101 水舞廣場",
-     "weekday": "六日",
+     "category": "展覽",
+     "date": "12/4–13",
      "food": [
       {
-       "name": "吳興街小吃",
-       "kind": "小吃街",
-       "note": "從101走路約10分鐘，平價小吃最多，涼麵、麵線、雞蛋糕都有。",
-       "url": "https://www.marieclaire.com.tw/lifestyle/taste/96360"
+       "kind": "小吃",
+       "name": "王記天婦羅",
+       "note": "廟口夜市約 75 年老攤，鯊魚與海鰻魚漿現炸",
+       "url": "https://supertaste.tvbs.com.tw/food/342004"
       },
       {
-       "name": "永吉路銅板美食",
        "kind": "小吃",
-       "note": "市政府站附近，烤鴨捲餅、麵線、臭豆腐，逛完市集吃晚餐剛好。",
-       "url": "https://www.marieclaire.com.tw/lifestyle/taste/96360"
+       "name": "吳家鼎邊趖",
+       "note": "奠濟宮前百年老店，配料十多種，湯頭清爽",
+       "url": "https://www.storm.mg/lifestyle/4380209"
       }
-     ]
-    },
-    {
-     "category": "演唱會",
-     "date": "12/6",
-     "reason": "出道以來第一次個人演唱會，有票的話很值得。",
-     "title": "阿信 首場個人演唱會",
-     "url": "https://www.storm.mg/lifestyle/11186635",
-     "venue": "台北小巨蛋",
-     "weekday": "日"
+     ],
+     "reason": "29 組藝術家拆解港都記憶，室內不怕東北季風雨；看完散步到廟口夜市吃晚餐最順。",
+     "recommended": true,
+     "title": "《瓶中船》年度大展",
+     "url": "https://www.wowlavie.com/article/260027618",
+     "venue": "基隆美術館 2F（仁愛區）",
+     "weekday": "每日（週一休）"
     },
     {
      "category": "展覽",
+     "date": "12/4–13",
+     "price": "免費",
+     "time": "10:00–18:00",
+     "title": "基隆美展成果展",
+     "url": "https://klctb.klcg.gov.tw/News_Content.aspx?n=7488&s=18967",
+     "venue": "基隆美術館 301 展覽室",
+     "weekday": "週二至日"
+    },
+    {
+     "category": "講座",
+     "date": "12/6",
+     "time": "15:00–17:00",
+     "title": "藝術開港：任將達專題講座（5）",
+     "url": "https://kmoa.klcg.gov.tw/News_Content.aspx?n=8475&s=18980",
+     "venue": "正濱長老教會（中正區）",
+     "weekday": "日"
+    },
+    {
+     "category": "導覽",
+     "date": "12/12",
+     "time": "14:00–15:00",
+     "title": "「流動的港口・世界的基隆」特展定時導覽",
+     "url": "https://kmoa.klcg.gov.tw/News_Content.aspx?n=8475&s=18980",
+     "venue": "基隆美術館",
+     "weekday": "六"
+    }
+   ],
+   "name": "基隆",
+   "tagline": "港都美術館展覽與講座導覽接力"
+  },
+  {
+   "events": [
+    {
+     "category": "燈節",
+     "date": "12/5–31",
+     "title": "公館聖誕季",
+     "url": "https://n.yam.com/Article/20261130815758",
+     "venue": "自來水園區（中正區）",
+     "weekday": "每日"
+    },
+    {
+     "category": "市集",
      "date": "12/11–13",
-     "reason": "可以直接跟插畫家買周邊和原畫，逛完順便去隔壁松菸誠品的幸福市集。",
-     "recommended": true,
-     "title": "第九屆 台北插畫藝術節",
-     "url": "https://www.inn-taipei.com/taipei-new-taipei-december-2026-events-guide/",
-     "venue": "松山文創園區",
-     "weekday": "五–日",
      "food": [
       {
-       "name": "蘇阿姨比薩屋",
-       "kind": "披薩炸雞",
-       "note": "國父紀念館對面開了 30 多年，適合幾個朋友一起吃。",
-       "url": "https://supertaste.tvbs.com.tw/food/346575"
+       "kind": "早餐",
+       "name": "重慶豆漿店",
+       "note": "招牌炸蛋餅，圓山站步行可到，早上去",
+       "url": "https://travel.yam.com/article/139516"
       },
       {
-       "name": "食在香Q大飯糰",
-       "kind": "早餐",
-       "note": "國父紀念館站 2 號出口旁，招牌蔥油餅飯糰。",
-       "url": "https://supertaste.tvbs.com.tw/food/346575"
+       "kind": "市場小吃",
+       "name": "大龍市場",
+       "note": "炸蛋餅、鯊魚煙等庶民小吃，旁邊就是保安宮",
+       "url": "https://smiletaiwan.cw.com.tw/article/9233"
       }
-     ]
-    },
-    {
-     "category": "市集",
-     "date": "12/11–13",
-     "time": "11:00–21:00（12/13 至 20:00）",
-     "title": "圓山花博 德國聖誕市集",
-     "url": "https://www.inn-taipei.com/taipei-new-taipei-december-2026-events-guide/",
-     "venue": "圓山花博公園",
-     "weekday": "五–日"
-    },
-    {
-     "category": "市集",
-     "date": "12/11–13",
-     "price": "免費",
-     "title": "x168 幸福市集",
-     "url": "https://www.twmarket.tw/vendor/market-category-query/",
-     "venue": "松菸誠品前廣場",
-     "weekday": "五–日"
+     ],
+     "reason": "84 攤熱紅酒、德式香腸與手工瓷器，傍晚去最有氣氛；早上可先到大龍峒保安宮、大龍市場吃早餐。",
+     "recommended": true,
+     "title": "2026 德國聖誕市集・台北場",
+     "url": "https://art.ltn.com.tw/article/breakingnews/5662384",
+     "venue": "圓山花博公園長廊廣場",
+     "weekday": "五六日"
     },
     {
      "category": "演唱會",
      "date": "12/12",
-     "title": "Stray Kids 大巨蛋專場",
-     "url": "https://www.storm.mg/lifestyle/11186635",
-     "venue": "台北大巨蛋",
+     "price": "2,880–7,880 元",
+     "time": "18:00",
+     "title": "Stray Kids《RUN IT TAIPEI》",
+     "url": "https://news.tvbs.com.tw/entertainment/jk-pop/3243512",
+     "venue": "臺北大巨蛋",
      "weekday": "六"
     },
     {
-     "category": "演唱會",
-     "date": "12/12 起",
-     "title": "田馥甄 演唱會",
-     "url": "https://www.storm.mg/lifestyle/11186635",
-     "venue": "台北小巨蛋",
-     "weekday": "連 6 場"
+     "category": "市集",
+     "date": "12/12–13",
+     "reason": "12/12 16:00–19:00 另有露天音樂台耶誕音樂會；各來源時段略有出入。",
+     "time": "11:00–19:00",
+     "title": "聖誕愛無限耶誕市集",
+     "url": "https://www.myhousing.com.tw/l/l04/311243/",
+     "venue": "大安森林公園",
+     "weekday": "六日"
     },
     {
      "category": "展覽",
-     "date": "12/12 起",
-     "reason": "12/12 開展，想避開人潮可以等平日再去。",
-     "time": "11:00–18:00",
-     "title": "托雷多美術館珍藏展 II",
-     "url": "https://www.funtime.com.tw/localtour/topic/index.php?theme=taiwan-exhibition&target=taipei",
-     "venue": "富邦美術館",
-     "weekday": "至 4/13"
+     "date": "12/12–13",
+     "title": "現代藝術百年：莫內到馬諦斯",
+     "url": "https://jioujiou.tw/taipei-exhibition/",
+     "venue": "富邦美術館（信義區）",
+     "weekday": "六日"
     }
    ],
    "name": "台北",
-   "tagline": "演唱會與聖誕市集最密集"
+   "tagline": "德國聖誕市集進城，Stray Kids 首登大巨蛋"
   },
   {
    "events": [
     {
      "category": "市集",
      "date": "12/4–6",
-     "reason": "跟耶誕城同一個地點，只有這三天，一次逛完最划算。",
-     "recommended": true,
-     "title": "德國聖誕市集 新北場",
-     "url": "https://www.nownews.com/news/6893463",
-     "venue": "新北市政府市民廣場",
-     "weekday": "五–日",
-     "food": [
-      {
-       "name": "高記生炒魷魚",
-       "kind": "小吃",
-       "note": "府中黃石市場旁的人氣老店，招牌生炒魷魚羹。",
-       "url": "https://supertaste.tvbs.com.tw/food/346968"
-      },
-      {
-       "name": "三豐芋冰城",
-       "kind": "冰品",
-       "note": "板橋民族路 15 號的在地冰店，週一公休。",
-       "url": "https://supertaste.tvbs.com.tw/food/346968"
-      },
-      {
-       "name": "湳雅夜市",
-       "kind": "夜市",
-       "note": "看完燈想吃宵夜可以去。",
-       "url": "https://supertaste.tvbs.com.tw/food/346968"
-      }
-     ]
+     "title": "2026 德國聖誕市集・新北場",
+     "url": "https://art.ltn.com.tw/article/breakingnews/5662384",
+     "venue": "新北市民廣場（板橋）",
+     "weekday": "五六日"
     },
     {
      "category": "燈節",
-     "date": "至 12/27",
+     "date": "12/4–13",
      "price": "免費",
-     "time": "主燈區 17:30–23:00",
-     "title": "新北歡樂耶誕城",
-     "url": "https://mrmad.com.tw/banqiao-christmasland-guide",
-     "venue": "新北市民廣場、板橋車站前、萬坪公園",
+     "title": "2026 新北歡樂耶誕城",
+     "url": "https://n.yam.com/Article/20261130815758",
+     "venue": "新北市民廣場、板橋車站周邊等",
      "weekday": "每日"
     },
     {
      "category": "演唱會",
      "date": "12/12–13",
+     "food": [
+      {
+       "kind": "餐廳",
+       "name": "南美觀園",
+       "note": "板橋民族路58號，傳承西門町三代手藝的日式洋食老店，步行可達市民廣場一帶",
+       "url": "https://www.bella.tw/articles/Travel&foodies/47585"
+      },
+      {
+       "kind": "糕餅",
+       "name": "長興餅店",
+       "note": "板橋南門街58號的百年餅店，買漢餅當伴手禮",
+       "url": "https://supertaste.tvbs.com.tw/food/346697"
+      }
+     ],
      "price": "免費",
+     "reason": "19 組卡司免費聽，12/12 盧廣仲、12/13 玖壹壹壓軸；建議下午先逛耶誕城燈區、吃府中老店再卡位。",
+     "recommended": true,
      "time": "18:00–22:00",
-     "title": "耶誕城 耶誕演唱會",
-     "url": "https://news.tvbs.com.tw/life/4039630",
-     "venue": "新北市民廣場",
+     "title": "萌幻巨星耶誕演唱會",
+     "url": "https://travel.yam.com/article/141739",
+     "venue": "新北市民廣場（板橋）",
      "weekday": "六日"
     }
    ],
    "name": "新北",
-   "tagline": "板橋耶誕城"
+   "tagline": "板橋耶誕城最熱鬧的兩週：市集＋巨星演唱會"
   },
   {
    "events": [
     {
-     "category": "市集",
-     "date": "12/18–20",
-     "reason": "下下週才開始，今年延長為三天。",
-     "title": "德國聖誕市集 桃園場",
-     "url": "https://www.nownews.com/news/6893463",
-     "venue": "桃園藝文廣場",
-     "weekday": "預告"
-    }
-   ],
-   "name": "桃園",
-   "tagline": "預告"
-  },
-  {
-   "name": "新竹",
-   "tagline": "新竹 FUN 聖誕開跑",
-   "events": [
-    {
-     "date": "12/5 起",
-     "weekday": "至 12/31",
-     "title": "新竹市 FUN 聖誕",
-     "venue": "新竹火車站、東門圓環、護城河、新竹州廳",
-     "category": "燈節",
-     "price": "免費",
-     "recommended": true,
-     "reason": "12/5 剛開幕，從火車站一路走到東門圓環和護城河就能看完，晚上順便吃城隍廟小吃。",
-     "url": "https://cpok.tw/75115",
+     "category": "戶外",
+     "date": "12/5–13",
      "food": [
       {
-       "name": "城隍廟口小吃",
-       "kind": "小吃",
-       "note": "燈區就在旁邊，肉圓、潤餅、鴨香飯、蚵仔煎一次吃。",
-       "url": "https://supertaste.tvbs.com.tw/esg/354513"
+       "kind": "客家菜",
+       "name": "阿蘭姐",
+       "note": "楊梅舊區公所對面三代老店，招牌客家炒米苔目、鵝腸",
+       "url": "https://supertaste.tvbs.com.tw/food/358318"
       },
       {
-       "name": "新復珍",
-       "kind": "伴手禮",
-       "note": "百年漢餅老店，招牌竹塹餅。",
-       "url": "https://supertaste.tvbs.com.tw/esg/354513"
+       "kind": "餐廳",
+       "name": "大楊梅鵝莊",
+       "note": "大平街創始店，招牌鵝肉",
+       "url": "https://supertaste.tvbs.com.tw/food/358318"
       }
-     ]
+     ],
+     "price": "免費",
+     "reason": "紫色仙草花海限期 16 天，假日楊梅後站有接駁；上午光線最好，順遊富岡老街看馬戲。",
+     "recommended": true,
+     "title": "桃園仙草嘉年華 × 佩佩豬",
+     "url": "https://supertaste.tvbs.com.tw/travel/362672",
+     "venue": "楊梅休閒農業區（楊梅區）",
+     "weekday": "每日"
     },
     {
-     "date": "週六日",
-     "weekday": "12/5–27",
-     "title": "護城河畔 假日聖誕市集",
-     "time": "15:00–20:00",
-     "venue": "新竹護城河畔",
-     "category": "市集",
-     "price": "免費",
-     "url": "https://happenhere.tw/hsinchu/christmas/"
-    },
-    {
-     "date": "12/12",
-     "weekday": "六",
-     "title": "新竹縣 聖誕點燈市集",
-     "time": "12:00–19:00",
-     "venue": "新竹縣政府前廣場（竹北）",
-     "category": "市集",
-     "price": "免費",
-     "recommended": true,
-     "reason": "約 150 攤加親子互動區，傍晚還有點燈，帶小孩很適合。",
-     "url": "https://www.twmarket.tw/2026-12-12-%E6%96%B0%E7%AB%B9%E7%B8%A3-%E6%96%B0%E7%AB%B9%E7%B8%A3%E6%94%BF%E5%BA%9C%E5%89%8D%E5%BB%A3%E5%A0%B4-%E8%81%96%E8%AA%95%E9%BB%9E%E7%87%88%E5%B8%82%E9%9B%86/",
-     "food": [
-      {
-       "name": "竹北夜市",
-       "kind": "夜市",
-       "note": "只開週六日，12/12 剛好是週六，市集逛完接著去。",
-       "url": "https://www.bella.tw/articles/travel&foodies/48879"
-      },
-      {
-       "name": "光明商圈",
-       "kind": "餐廳區",
-       "note": "縣府旁的光明一路，各國料理都有，適合吃正餐。",
-       "url": "https://supertaste.tvbs.com.tw/food/357442"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "苗栗",
-   "tagline": "苗栗耶誕城",
-   "events": [
-    {
-     "date": "至 2/21",
-     "weekday": "每日",
-     "title": "苗栗耶誕城",
-     "venue": "苗北藝文中心、竹南運動公園",
-     "category": "燈節",
-     "price": "免費",
-     "recommended": true,
-     "reason": "展期很長、人潮比北部少，週末去拍燈比較從容。",
-     "url": "https://happenhere.tw/hsinchu/christmas/",
-     "food": [
-      {
-       "name": "擱再來包子",
-       "kind": "包子",
-       "note": "竹南火車站附近老店，香菇高麗菜包早上常賣完。",
-       "url": "https://supertaste.tvbs.com.tw/food/358599"
-      },
-      {
-       "name": "竹南市場三代手工蒸餃",
-       "kind": "小吃",
-       "note": "竹南市場旁，順路吃。",
-       "url": "https://supertaste.tvbs.com.tw/food/358599"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "events": [
-    {
-     "category": "燈節",
-     "date": "至 1/4",
-     "price": "免費",
-     "reason": "台中這兩週最穩的選擇，草悟道散步、逛周邊選物店，晚上拍燈。",
-     "recommended": true,
-     "title": "勤美草悟聖誕村",
-     "url": "https://www.parenting.com.tw/article/6001523",
-     "venue": "勤美綠園道",
-     "weekday": "每日",
-     "food": [
-      {
-       "name": "Minimal",
-       "kind": "冰淇淋",
-       "note": "米其林一星冰淇淋店，常排隊，建議錯開尖峰。",
-       "url": "https://www.bella.tw/articles/travel&foodies/51434/taichung-cuisine-dessert-brunch"
-      },
-      {
-       "name": "永心鳳茶 勤美誠品店",
-       "kind": "台式茶館",
-       "note": "勤美誠品 3 樓，室內坐著吃，冷天很適合。",
-       "url": "https://supertaste.tvbs.com.tw/hot/350424"
-      }
-     ]
-    },
-    {
-     "category": "燈節",
-     "date": "12/14 起",
-     "price": "免費",
-     "reason": "下週一才開始，先記下來。",
-     "time": "17:30–22:00",
-     "title": "台中耶誕嘉年華",
-     "url": "https://www.parenting.com.tw/article/6001523",
-     "venue": "舊台中火車站、綠川、柳川",
-     "weekday": "預告"
-    }
-   ],
-   "name": "台中",
-   "tagline": "勤美聖誕村"
-  },
-  {
-   "name": "彰化",
-   "tagline": "月影燈季 × Miffy 點燈",
-   "events": [
-    {
-     "date": "12/12",
-     "weekday": "六",
-     "title": "彰化月影燈季 點燈（Miffy 米飛兔主題）",
-     "venue": "八卦山大佛風景區",
-     "category": "燈節",
-     "price": "免費",
-     "recommended": true,
-     "reason": "今年首度和米飛兔合作，點燈首日最熱鬧；另有報導寫 12/27 點燈，出發前請再確認。",
-     "url": "https://www.taiwanhot.net/news/1154374/%E5%BD%B0%E5%8C%96%E6%AD%B2%E6%9C%AB%E6%B4%BB%E5%8B%95%E6%8E%A5%E5%8A%9B%E7%99%BB%E5%A0%B4%EF%BC%81%E5%91%8A%E4%BA%94%E4%BA%BA12%E6%9C%88%E9%96%8B%E5%94%B1+%E7%B1%B3%E9%A3%9B%E5%85%94%E7%87%88%E5%AD%A312-12%E9%BB%9E%E7%87%88",
-     "food": [
-      {
-       "name": "老担阿璋肉圓",
-       "kind": "肉圓",
-       "note": "彰化市中華路 37 號，五十年以上的老店。",
-       "url": "https://supertaste.tvbs.com.tw/food/344375"
-      },
-      {
-       "name": "阿添蛤仔麵",
-       "kind": "麵",
-       "note": "民族路小吃街，湯頭鮮甜。",
-       "url": "https://supertaste.tvbs.com.tw/food/344375"
-      }
-     ]
-    },
-    {
-     "date": "12/13",
-     "weekday": "日",
-     "title": "聖誕樹點燈",
-     "time": "晚間",
-     "venue": "彰化縣立美術館前廣場",
-     "category": "燈節",
-     "price": "免費",
-     "url": "https://www.taiwanhot.net/news/1154374/%E5%BD%B0%E5%8C%96%E6%AD%B2%E6%9C%AB%E6%B4%BB%E5%8B%95%E6%8E%A5%E5%8A%9B%E7%99%BB%E5%A0%B4%EF%BC%81%E5%91%8A%E4%BA%94%E4%BA%BA12%E6%9C%88%E9%96%8B%E5%94%B1+%E7%B1%B3%E9%A3%9B%E5%85%94%E7%87%88%E5%AD%A312-12%E9%BB%9E%E7%87%88"
-    }
-   ]
-  },
-  {
-   "name": "南投",
-   "tagline": "花卉嘉年華開幕",
-   "events": [
-    {
-     "date": "12/1 起",
-     "weekday": "至 2/28",
-     "title": "南投花卉嘉年華",
-     "venue": "南投各地（信義、清境等）",
-     "category": "節慶",
-     "recommended": true,
-     "reason": "剛開幕，週末上山賞花順便泡溫泉，天氣涼正適合。",
-     "url": "https://ifood.tw/activity/351-2026-q4-events.html",
-     "food": [
-      {
-       "name": "原鄉食堂",
-       "kind": "原住民料理",
-       "note": "清境第一家原住民料理，馬告土雞鍋很適合冷天。",
-       "url": "https://bella.tw/articles/travel&foodies/20225"
-      },
-      {
-       "name": "魯媽媽雲南擺夷料理",
-       "kind": "雲南菜",
-       "note": "道地滇緬菜，酸辣下飯，適合多人。",
-       "url": "https://bella.tw/articles/travel&foodies/20225"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "雲林",
-   "tagline": "Holy High 聖誕月",
-   "events": [
-    {
-     "date": "至 1/3",
-     "weekday": "每日",
-     "title": "雲林 Holy High 聖誕月 光影展",
-     "venue": "斗六、斗南、虎尾",
-     "category": "燈節",
-     "price": "免費",
-     "recommended": true,
-     "reason": "三個地方都有光影裝置，晚上逛虎尾糖廠周邊可以一起走。",
-     "url": "https://ifood.tw/activity/351-2026-q4-events.html",
-     "food": [
-      {
-       "name": "八重間豆花店",
-       "kind": "豆花",
-       "note": "虎尾合同廳舍旁，自家製手工豆花。",
-       "url": "https://supertaste.tvbs.com.tw/pack/357186"
-      },
-      {
-       "name": "虎尾美貞肉羹麵",
-       "kind": "小吃",
-       "note": "虎尾糖廠附近的在地平價美食。",
-       "url": "https://supertaste.tvbs.com.tw/pack/357186"
-      },
-      {
-       "name": "虎尾地瓜球",
-       "kind": "點心",
-       "note": "在地人私房小吃，週三、四公休。",
-       "url": "https://supertaste.tvbs.com.tw/pack/357186"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "嘉義",
-   "tagline": "花海生活節",
-   "events": [
-    {
-     "date": "12/5–6",
-     "weekday": "六日",
-     "title": "嘉義花海生活節",
-     "venue": "嘉義市玉山路底",
-     "category": "節慶",
-     "price": "免費",
-     "recommended": true,
-     "reason": "只有這個週末兩天，白天賞花、晚上去文化路夜市吃火雞肉飯。",
-     "url": "https://ifood.tw/activity/351-2026-q4-events.html",
-     "food": [
-      {
-       "name": "民主火雞肉飯",
-       "kind": "火雞肉飯",
-       "note": "民族路上的人氣店，自製油蔥酥。",
-       "url": "https://supertaste.tvbs.com.tw/asia/335796"
-      },
-      {
-       "name": "阿宏師火雞肉飯",
-       "kind": "火雞肉飯",
-       "note": "靠近文化路夜市，加一顆荷包蛋是老饕吃法。",
-       "url": "https://supertaste.tvbs.com.tw/asia/335796"
-      }
-     ]
-    },
-    {
-     "date": "12/18 起",
-     "weekday": "預告",
-     "title": "嘉義市國際管樂節",
-     "venue": "中央噴水池等地",
      "category": "表演",
-     "price": "免費",
-     "url": "https://ifood.tw/activity/351-2026-q4-events.html"
-    }
-   ]
-  },
-  {
-   "events": [
-    {
-     "category": "燈節",
-     "date": "12/12",
-     "price": "免費",
-     "reason": "有市集加點燈儀式，傍晚 5 點前到最好卡位。",
-     "recommended": true,
-     "time": "市集 15:00–19:30 · 亮燈約 18:15",
-     "title": "台南聖誕燈節 點燈晚會",
-     "url": "https://www.businessweekly.com.tw/style/blog/3023623",
-     "venue": "新營文化中心",
-     "weekday": "六",
-     "food": [
-      {
-       "name": "南光大飯店（成功街小吃）",
-       "kind": "肉燥飯",
-       "note": "新營第二市場旁，在地人排隊的肉燥飯。",
-       "url": "https://supertaste.tvbs.com.tw/food/349428"
-      },
-      {
-       "name": "華味香",
-       "kind": "鴨肉飯",
-       "note": "新營火車站附近，在地人從小吃到大。",
-       "url": "https://supertaste.tvbs.com.tw/food/349428"
-      },
-      {
-       "name": "蔣家碗粿米糕",
-       "kind": "小吃",
-       "note": "民治東路 11 號，筒仔米糕清爽好吃。",
-       "url": "https://supertaste.tvbs.com.tw/food/349428"
-      }
-     ]
+     "date": "12/5–13",
+     "title": "FOCASA 馬戲團《馬戲探險家》",
+     "url": "https://wekengo.tw/city/taoyuan/weekend",
+     "venue": "富岡火車站前（楊梅區）",
+     "weekday": "每日"
     },
     {
      "category": "親子",
+     "date": "12/5–13",
+     "price": "免費",
+     "title": "海沐聖誕節：暖暖冬日聖誕小聚",
+     "url": "https://wekengo.tw/city/taoyuan/weekend",
+     "venue": "桃園展演中心 XPLUS 童藝基地前廣場",
+     "weekday": "每日"
+    },
+    {
+     "category": "燈節",
+     "date": "12/4–13",
+     "price": "免費",
+     "title": "華泰名品城聖誕村",
+     "url": "https://happenhere.tw/taoyuan/christmas/",
+     "venue": "華泰名品城（中壢區，高鐵桃園站旁）",
+     "weekday": "每日"
+    }
+   ],
+   "name": "桃園",
+   "tagline": "楊梅仙草花海＋富岡馬戲，親子最好玩"
+  },
+  {
+   "events": [
+    {
+     "category": "燈節",
+     "date": "12/5–31",
+     "food": [
+      {
+       "kind": "小吃",
+       "name": "東門米粉攤",
+       "note": "東門市場內，招牌海鮮芋頭米粉湯",
+       "url": "https://supertaste.tvbs.com.tw/pack/338727"
+      },
+      {
+       "kind": "小吃",
+       "name": "阿平臭豆腐",
+       "note": "東門市場一樓老舖",
+       "url": "https://www.mirrormedia.mg/story/20190529food002"
+      }
+     ],
+     "price": "免費",
+     "reason": "雙古蹟光雕每小時一場，18:00 首場人最少；看完沿護城河走到東門市場吃宵夜。",
+     "recommended": true,
+     "time": "燈飾 17:00–22:00；光雕 18:00–22:00 每小時一場",
+     "title": "2026 新竹 FUN 聖誕（車站、州廳光雕）",
+     "url": "https://video.udn.com/news/1333495",
+     "venue": "新竹火車站、東門圓環、護城河、新竹州廳",
+     "weekday": "每日"
+    },
+    {
+     "category": "燈節",
+     "date": "12/12",
+     "price": "免費",
+     "reason": "150 攤美食文創市集＋親子區，17:30 點燈前到最好。",
+     "recommended": true,
+     "time": "13:00–19:00（17:30 點燈）",
+     "title": "新竹縣聖誕節祈福點燈",
+     "url": "https://www.thehubnews.net/archives/690045",
+     "venue": "新竹縣政府前廣場（竹北市）",
+     "weekday": "六"
+    },
+    {
+     "category": "燈節",
+     "date": "12/4–14",
+     "title": "巨城聖誕樹點燈",
+     "url": "https://cpok.tw/75115",
+     "venue": "巨城購物中心 1F 噴水池前廣場（東區）",
+     "weekday": "每日"
+    }
+   ],
+   "name": "新竹",
+   "tagline": "百年火車站光雕首秀，竹北縣府點燈"
+  },
+  {
+   "events": [
+    {
+     "category": "燈節",
+     "date": "12/4–13",
+     "food": [
+      {
+       "kind": "麵包",
+       "name": "隆興蛋糕城",
+       "note": "竹南低調老店，吐司一早排隊、售完即收，建議先電話預訂",
+       "url": "https://supertaste.tvbs.com.tw/food/358599"
+      },
+      {
+       "kind": "糕餅",
+       "name": "金樂漢式專業喜餅",
+       "note": "中正路 121 號，小肉餅口感脆硬特別",
+       "url": "https://www.bella.tw/articles/travel&foodies/35212"
+      }
+     ],
+     "price": "免費",
+     "reason": "拉拉熊、角落小夥伴主燈；白天可先到三義騎舊山線鐵道自行車，傍晚到竹南賞燈。",
+     "recommended": true,
+     "time": "17:00–23:00",
+     "title": "2026 苗栗耶誕城",
+     "url": "https://www.bo6s.com.tw/news_detail.php?NewsID=118713",
+     "venue": "竹南運動公園、苗北藝文中心（竹南鎮）",
+     "weekday": "每日"
+    }
+   ],
+   "name": "苗栗",
+   "tagline": "拉拉熊耶誕城，白天玩舊山線"
+  },
+  {
+   "events": [
+    {
+     "category": "表演",
+     "date": "12/5–6",
+     "title": "明華園《烏龍天下》",
+     "url": "https://wekengo.tw/city/taichung/weekend",
+     "venue": "臺中國家歌劇院大劇院（西屯區）",
+     "weekday": "六日"
+    },
+    {
+     "category": "燈節",
+     "date": "12/5–13",
+     "title": "梨山光環境展演",
+     "url": "https://www.mrpetter.com/post/taichung-december-2026-events-christmas-nye-guide",
+     "venue": "梨山（和平區）",
+     "weekday": "每日"
+    },
+    {
+     "category": "演唱會",
+     "date": "12/11–13",
+     "food": [
+      {
+       "kind": "早餐",
+       "name": "豬血財",
+       "note": "后里民生路 133 號，四代老店炒麵＋豬血湯，06:30–13:30，週一公休",
+       "url": "https://supertaste.tvbs.com.tw/food/358826"
+      },
+      {
+       "kind": "小吃",
+       "name": "鄭爌肉飯",
+       "note": "三豐路三段 955 號，10:00–20:00，爌肉鹹香",
+       "url": "https://travel.yam.com/article/131898"
+      }
+     ],
+     "reason": "冬季戶外音樂祭，白天早點到后里吃炒麵配豬血湯再進場，晚上記得帶外套。",
+     "recommended": true,
+     "title": "2026 漂遊者森林音樂祭",
+     "url": "https://www.mrmantter.com/post/taichung-december-2026-weekend-events-calendar",
+     "venue": "麗寶樂園（后里區）",
+     "weekday": "五六日"
+    },
+    {
+     "category": "演唱會",
      "date": "12/12–13",
-     "reason": "歐風建築配聖誕佈置，拍照很好看，適合帶家人。",
-     "title": "奇美博物館 聖誕週末",
-     "url": "https://www.parenting.com.tw/article/6001523",
-     "venue": "奇美博物館",
+     "title": "美秀集團《等無》巡迴",
+     "url": "https://www.artists.tw/gigs/city/taichung/",
+     "venue": "Legacy Taichung",
+     "weekday": "六日"
+    },
+    {
+     "category": "市集",
+     "date": "12/12–13",
+     "price": "免費",
+     "title": "大里聖誕市集",
+     "url": "https://jstmarket.tw/news/monthly-markets-202612",
+     "venue": "大里藝術廣場（大里區）",
      "weekday": "六日"
     }
    ],
-   "name": "台南",
-   "tagline": "燈節點燈、奇美聖誕週末"
+   "name": "台中",
+   "tagline": "音樂祭、歌劇院大戲與梨山燈光接力"
   },
   {
    "events": [
     {
-     "category": "市集",
-     "date": "週五–日",
-     "price": "免費",
-     "reason": "12/13 就結束了，想逛要把握這兩個週末，可以接著去中央公園看燈。",
-     "recommended": true,
-     "title": "耶誕小鎮市集",
-     "url": "https://www.kkday.com/zh-hk/blog/taiwan-family-trip/134854/kaohsiung-xmas-activities",
-     "venue": "中山一路人行道",
-     "weekday": "至 12/13",
+     "category": "燈節",
+     "date": "12/12–13",
      "food": [
       {
-       "name": "新堀江商圈",
-       "kind": "逛街小吃",
-       "note": "中央公園站旁，懷舊泡沫紅茶和小店很多。",
-       "url": "https://travel.yam.com/article/133379"
+       "kind": "小吃",
+       "name": "彰化涼圓創始店",
+       "note": "八卦山腳下，鹹吃的涼肉圓",
+       "url": "https://smiletaiwan.cw.com.tw/article/9335"
       },
       {
-       "name": "梅家村排骨飯",
-       "kind": "排骨飯",
-       "note": "美麗島站附近，離中央公園捷運一站。",
-       "url": "https://travel.yam.com/article/133379"
+       "kind": "小吃",
+       "name": "老担阿璋肉圓",
+       "note": "長安路近彰化車站，七十多年老店",
+       "url": "https://supertaste.tvbs.com.tw/pack/331830"
       }
-     ]
-    },
-    {
-     "category": "燈節",
-     "date": "至 12/27",
+     ],
      "price": "免費",
-     "title": "高雄聖誕生活節",
-     "url": "https://www.kkday.com/zh-hk/blog/taiwan-family-trip/134854/kaohsiung-xmas-activities",
-     "venue": "中央公園",
+     "reason": "首度與米菲兔聯名，12/12 點燈當晚最熱鬧；傍晚上山前先在市區吃肉圓。",
+     "recommended": true,
+     "title": "2027 彰化月影燈季（12/12 點燈）",
+     "url": "https://www.chcg.gov.tw/ch2/newsdetail.aspx?bull_id=441579",
+     "venue": "八卦山大佛風景區（彰化市）",
+     "weekday": "六日"
+    }
+   ],
+   "name": "彰化",
+   "tagline": "八卦山月影燈季 × Miffy 點燈"
+  },
+  {
+   "events": [
+    {
+     "category": "戶外",
+     "date": "12/4–13",
+     "food": [
+      {
+       "kind": "小吃",
+       "name": "許記鹹湯圓",
+       "note": "碧山路 77 號，07:00–19:00，鹹湯圓配意麵",
+       "url": "https://gofunit.com/草屯美食｜在地人狂推薦～草屯必吃9大名店美食！/"
+      },
+      {
+       "kind": "點心",
+       "name": "久味大姐手工麻糬",
+       "note": "中山街 201 號，約 50 年創始店",
+       "url": "https://supertaste.tvbs.com.tw/review/330140"
+      }
+     ],
+     "reason": "12 月主打九九峰展區與窯香草屯，白天賞花後到草屯市區吃鹹湯圓、麻糬。",
+     "recommended": true,
+     "title": "2026 南投花卉嘉年華（九九峰主題展區）",
+     "url": "https://ezgo.ardswc.gov.tw/zh-tw/event/4570/",
+     "venue": "九九峰展區（草屯鎮）等全縣",
      "weekday": "每日"
     },
     {
      "category": "表演",
-     "date": "週末",
-     "title": "衛武營聖誕月",
-     "url": "https://www.kkday.com/zh-hk/blog/taiwan-family-trip/134854/kaohsiung-xmas-activities",
-     "venue": "衛武營國家藝術文化中心",
-     "weekday": "至 12/27"
+     "date": "12/5",
+     "title": "昇平五洲園《白菊花偷國寶》掌中戲",
+     "url": "https://more-news.tw/771399/",
+     "venue": "南投縣政府文化局藝文場館",
+     "weekday": "六"
+    }
+   ],
+   "name": "南投",
+   "tagline": "花卉嘉年華開跑，草屯九九峰賞花"
+  },
+  {
+   "events": [
+    {
+     "category": "燈節",
+     "date": "12/4–13",
+     "price": "免費",
+     "title": "2026 雲林 Holy High 聖誕月燈區",
+     "url": "https://udn.com/news/story/7326/9866720",
+     "venue": "斗六、斗南、虎尾三生活圈",
+     "weekday": "每日"
     },
     {
-     "category": "表演",
-     "date": "至 1/3",
-     "title": "高流聖誕趴",
-     "url": "https://www.kkday.com/zh-hk/blog/taiwan-family-trip/134854/kaohsiung-xmas-activities",
-     "venue": "高雄流行音樂中心",
+     "category": "市集",
+     "date": "12/12",
+     "food": [
+      {
+       "kind": "小吃",
+       "name": "東市羊肉",
+       "note": "斗六東市場 40 餘年羊肉老店，羊肉米糕少見",
+       "url": "https://supertaste.tvbs.com.tw/pack/357104"
+      },
+      {
+       "kind": "小吃",
+       "name": "魷魚興",
+       "note": "飄香約七十年，招牌魷魚嘴羹",
+       "url": "https://smiletaiwan.cw.com.tw/article/9142"
+      }
+     ],
+     "reason": "雲林首辦聖誕月的第一場市集，傍晚逛市集、晚上看燈區，順吃斗六羊肉老店。",
+     "recommended": true,
+     "title": "Holy High 耶誕市集",
+     "url": "https://www.chinatimes.com/realtimenews/20261111000026-260405",
+     "venue": "膨鼠森林公園（斗六市）",
+     "weekday": "六"
+    },
+    {
+     "category": "節慶",
+     "date": "12/4–13",
+     "title": "2026 糖都嘉年華｜甜味漫遊季",
+     "url": "https://life.tw/article/%E4%B8%89%E6%A2%9D%E7%B3%96%E8%B7%AF-%E4%BA%94%E6%84%9F%E9%AB%94%E9%A9%97-2026%E7%B3%96%E9%83%BD%E5%98%89%E5%B9%B4%E8%8F%AF%E6%89%93%E9%80%A0%E8%99%8E%E5%B0%BE%E6%B7%B1%E5%BA%A6%E6%97%85%E9%81%8A-3243770",
+     "venue": "虎尾鎮",
      "weekday": "每日"
     }
    ],
-   "name": "高雄",
-   "tagline": "聖誕生活節"
+   "name": "雲林",
+   "tagline": "斗六 Holy High 聖誕月耶誕市集"
   },
   {
-   "name": "屏東",
-   "tagline": "屏東公園聖誕派對",
    "events": [
     {
-     "date": "週六日",
-     "weekday": "至 1/3",
-     "title": "屏東公園 樂園聖誕派對（泡泡與遊行）",
-     "time": "18:00–22:00",
-     "venue": "屏東公園",
-     "category": "燈節",
-     "price": "免費",
-     "recommended": true,
-     "reason": "週末晚上有泡泡秀和遊行，小朋友最愛。",
-     "url": "https://www.businessweekly.com.tw/style/blog/3023623",
+     "category": "親子",
+     "date": "12/4–13",
      "food": [
       {
+       "kind": "冰品",
+       "name": "大成冰城",
+       "note": "大林中山路 235 號，三四十年老店綠豆冰沙；營業時間不固定，先電話確認",
+       "url": "https://travel.yam.com/article/118922"
+      }
+     ],
+     "reason": "粉紅城堡飄雪與 7 大拍照場景，親子拍照首選；午後去光線最美，回程到大林老街吃冰。",
+     "recommended": true,
+     "title": "嘉義粉紅耶誕城",
+     "url": "https://n.yam.com/Article/20261201999431",
+     "venue": "歐樂沃築夢城堡（嘉義縣大林鎮）",
+     "weekday": "每日"
+    },
+    {
+     "category": "燈節",
+     "date": "12/4–13",
+     "reason": "起始日來源說法不一，但本期間確定展出。",
+     "title": "9 米寶可夢耶誕樹",
+     "url": "https://news.ltn.com.tw/news/life/breakingnews/5647352",
+     "venue": "新光三越嘉義垂楊店 1F 廣場（嘉義市）",
+     "weekday": "每日"
+    }
+   ],
+   "name": "嘉義",
+   "tagline": "大林粉紅城堡飄雪、9 米寶可夢耶誕樹"
+  },
+  {
+   "events": [
+    {
+     "category": "市集",
+     "date": "12/5",
+     "price": "免費",
+     "title": "臺南安平 IP 展出市集",
+     "url": "https://www.tainanoutlook.com/calendar/2026-12",
+     "venue": "佳里體育公園（佳里區）",
+     "weekday": "六"
+    },
+    {
+     "category": "燈節",
+     "date": "12/6",
+     "food": [
+      {
+       "kind": "小吃",
+       "name": "康樂牛肉湯",
+       "note": "康樂街，運河水岸美食路線起點",
+       "url": "https://smiletaiwan.cw.com.tw/article/3074"
+      },
+      {
+       "kind": "小吃",
+       "name": "阿財點心",
+       "note": "河樂廣場旁老味道",
+       "url": "https://smiletaiwan.cw.com.tw/article/3074"
+      },
+      {
+       "kind": "小吃",
+       "name": "鄭記蔥肉餅",
+       "note": "近新南橋，路線終點",
+       "url": "https://smiletaiwan.cw.com.tw/article/3074"
+      }
+     ],
+     "price": "免費",
+     "reason": "闖關園遊會＋甜蜜市集＋點燈一次到位，15:00 到可玩完全程；沿運河走老台南小吃路線。",
+     "recommended": true,
+     "time": "15:00–20:30",
+     "title": "台南聖誕燈節・河樂展區園遊會與點燈晚會",
+     "url": "https://www.twtainan.net/zh-tw/event/activitydetail/7632/",
+     "venue": "運河河樂廣場（中西區）",
+     "weekday": "日"
+    },
+    {
+     "category": "燈節",
+     "date": "12/12",
+     "price": "免費",
+     "time": "市集 15:00–19:30；點燈 18:15",
+     "title": "台南聖誕燈節・新營點燈晚會",
+     "url": "https://www.twtainan.net/zh-tw/event/activitydetail/7632/",
+     "venue": "新營文化中心戶外廣場（新營區）",
+     "weekday": "六"
+    },
+    {
+     "category": "市集",
+     "date": "12/12–13",
+     "reason": "13 米聖誕樹 17:30 後點燈，傍晚到最美。",
+     "recommended": true,
+     "time": "14:00–22:00",
+     "title": "奇美博物館聖誕週末",
+     "url": "https://www.jaichateau.com.tw/news-detail/tainan-christmas-guide/",
+     "venue": "奇美博物館（仁德區）",
+     "weekday": "六日"
+    },
+    {
+     "category": "節慶",
+     "date": "12/4–13",
+     "price": "免費",
+     "title": "台南虱目魚暨特色養殖漁產文化活動",
+     "url": "https://www.tainanoutlook.com/calendar/2026-12",
+     "venue": "學甲華宗公園、安南區四草大眾廟",
+     "weekday": "每日"
+    }
+   ],
+   "name": "台南",
+   "tagline": "聖誕燈節雙場點燈＋奇美聖誕週末"
+  },
+  {
+   "events": [
+    {
+     "category": "演唱會",
+     "date": "12/5–6",
+     "title": "2026 Asia Artist Awards（AAA）",
+     "url": "https://khh.tainanoutlook.com/?limit=100",
+     "venue": "高雄國家體育場（左營區）",
+     "weekday": "六日"
+    },
+    {
+     "category": "展覽",
+     "date": "12/5–6",
+     "title": "2026 駁二動漫祭",
+     "url": "https://reading.udn.com/read/story/124410/9917863",
+     "venue": "駁二藝術特區（鹽埕區）",
+     "weekday": "六日"
+    },
+    {
+     "category": "市集",
+     "date": "12/5–13",
+     "food": [
+      {
+       "kind": "冰品",
+       "name": "清涼愛玉冰",
+       "note": "南華路 58 號約 50 年，手洗愛玉，11:00–21:00，步行稍遠",
+       "url": "https://vocus.cc/article/6943653bfd897800016efd27"
+      },
+      {
+       "kind": "小吃",
+       "name": "蔡家東山肉圓麵線羹",
+       "note": "市議會站周邊 50 年老字號，捷運一站",
+       "url": "https://today.line.me/tw/v3/article/epNV2O"
+      }
+     ],
+     "price": "免費",
+     "reason": "12/11–13 是耶誕小鎮最後一個週末，傍晚點燈後看雪花秀；吃完逛新堀江。",
+     "recommended": true,
+     "time": "市集 14:30–21:00；點燈 17:30–24:00",
+     "title": "高雄聖誕生活節・耶誕小鎮市集",
+     "url": "https://smiletaiwan.cw.com.tw/article/9586",
+     "venue": "中央公園（前金區）",
+     "weekday": "週五六日"
+    },
+    {
+     "category": "市集",
+     "date": "12/5–6、12/12–13",
+     "reason": "12/5–6 點燈聖誕月、12/12–13 玩具俱樂部主題。",
+     "title": "衛武營聖誕月市集",
+     "url": "https://khh.tainanoutlook.com/?limit=100",
+     "venue": "衛武營國家藝術文化中心（鳳山區）",
+     "weekday": "六日"
+    }
+   ],
+   "name": "高雄",
+   "tagline": "AAA 頒獎、駁二動漫祭、中央公園耶誕小鎮"
+  },
+  {
+   "events": [
+    {
+     "category": "市集",
+     "date": "12/5–6",
+     "food": [
+      {
+       "kind": "小吃",
        "name": "福記餛飩",
-       "kind": "餛飩",
-       "note": "屏東夜市附近巷內的百年老店，湯餛飩、麻醬麵。",
+       "note": "屏東夜市旁百年老店，湯餛飩、麻醬麵，週一二公休",
        "url": "https://supertaste.tvbs.com.tw/food/356899"
       },
       {
-       "name": "屏東夜市",
-       "kind": "夜市",
-       "note": "古早味愛玉冰、雞肉飯，看完遊行去吃。",
+       "kind": "小吃",
+       "name": "大埔烤玉米",
+       "note": "約 50 年，只在週五六日營業",
        "url": "https://supertaste.tvbs.com.tw/food/356899"
       }
-     ]
+     ],
+     "reason": "60 家品牌進駐、主打在地可可；白天逛市集，晚上走到屏東公園看聖誕燈。",
+     "recommended": true,
+     "title": "屏東可可聖誕慶典",
+     "url": "https://news.ltn.com.tw/news/Pingtung/breakingnews/5658693",
+     "venue": "屏菸1936文化基地（屏東市）",
+     "weekday": "六日"
     },
     {
-     "date": "12/12",
-     "weekday": "六",
-     "title": "聖誕遇見愛 草地音樂會暨暖心市集",
-     "time": "17:00–20:30",
-     "venue": "屏東浸信會",
-     "category": "表演",
-     "price": "免費",
-     "url": "https://event.oursweb.net/w/5LEb0HLV"
-    }
-   ]
-  },
-  {
-   "name": "宜蘭",
-   "tagline": "愛在聖誕・愛在宜蘭",
-   "events": [
-    {
-     "date": "12/1 起",
-     "weekday": "整月",
-     "title": "愛在聖誕・愛在宜蘭（聖誕燈車巡迴、音樂晚會）",
-     "venue": "宜蘭各鄉鎮",
      "category": "燈節",
+     "date": "12/4–13",
      "price": "免費",
-     "recommended": true,
-     "reason": "聖誕燈車會繞行各鄉鎮，還有三場音樂晚會，場次請看縣府公告。",
-     "url": "https://blog.accupass.com/december-2026-event-map.html",
-     "food": [
-      {
-       "name": "東門夜市",
-       "kind": "夜市",
-       "note": "宜蘭火車站旁，龍鳳腿、彭記蔥油餅、老店豆花。",
-       "url": "https://www.bella.tw/articles/travel&foodies/45764"
-      }
-     ]
+     "time": "17:30–22:00",
+     "title": "屏東聖誕節燈區",
+     "url": "https://www.businessweekly.com.tw/style/blog/3023535",
+     "venue": "屏東公園（屏東市）",
+     "weekday": "每日"
+    },
+    {
+     "category": "節慶",
+     "date": "12/12–13",
+     "title": "大鵬灣暖冬派對",
+     "url": "https://pthg.tainanoutlook.com/activity",
+     "venue": "大鵬灣（東港鎮）",
+     "weekday": "六日"
+    },
+    {
+     "category": "表演",
+     "date": "12/13",
+     "price": "免費",
+     "title": "恆春沙龍音樂會：瑞典音樂三次方",
+     "url": "https://pthg.tainanoutlook.com/activity",
+     "venue": "恆春鎮",
+     "weekday": "日"
     }
-   ]
+   ],
+   "name": "屏東",
+   "tagline": "屏菸可可聖誕＋屏東公園燈區"
   },
   {
-   "name": "花蓮",
-   "tagline": "縱谷聖誕市集",
    "events": [
     {
-     "date": "12/12",
-     "weekday": "六",
-     "title": "花蓮聖誕市集 光復場",
-     "time": "15:00–19:30",
-     "venue": "花蓮光復",
-     "category": "市集",
+     "category": "燈節",
+     "date": "12/5、12/12",
+     "title": "蘭陽歡樂迎耶誕・聖誕音樂晚會",
+     "url": "https://udn.com/news/story/7328/9917946",
+     "venue": "宜蘭縣耶誕燈區（12 公尺纏花耶誕樹）",
+     "weekday": "六"
+    },
+    {
+     "category": "節慶",
+     "date": "12/6",
      "price": "免費",
-     "recommended": true,
-     "reason": "縱谷小鎮的聖誕市集很有在地味，隔天還有富里場。光復去年受過洪災，出發前請先確認交通和活動狀況。",
-     "url": "https://jstmarket.tw/news/monthly-markets-202612",
+     "time": "14:00 舞序、15:00 踩街",
+     "title": "冬戀蘭陽溫泉季・開幕溫泉舞序與踩街",
+     "url": "https://news.ltn.com.tw/news/life/breakingnews/5647318",
+     "venue": "溫泉路、健康路口（礁溪鄉）",
+     "weekday": "日"
+    },
+    {
+     "category": "表演",
+     "date": "12/11–13",
      "food": [
       {
-       "name": "光復糖廠冰品",
-       "kind": "冰淇淋",
-       "note": "花蓮觀光糖廠的招牌冰，口味超過十種。去年馬太鞍溪堰塞湖洪災影響過光復，出發前請先確認園區有沒有營業。",
+       "kind": "小吃",
+       "name": "柯氏蔥油餅",
+       "note": "礁溪好評破萬則老字號，假日要排隊",
+       "url": "https://travel.yam.com/article/132904"
+      },
+      {
+       "kind": "小吃",
+       "name": "礁溪大腸紅麵線",
+       "note": "中山路二段無明顯招牌，小碗 35 元",
+       "url": "https://travel.yam.com/article/132904"
+      }
+     ],
+     "price": "免費",
+     "reason": "泡湯＋聽音樂＋逛市集一次滿足；官網與新聞稿開始時間 18:00/19:00 不一，傍晚先泡湯再過去。",
+     "recommended": true,
+     "time": "約 19:00–21:00",
+     "title": "冬戀蘭陽溫泉季・音樂晚會＋美食市集",
+     "url": "https://news.ltn.com.tw/news/life/breakingnews/5647318",
+     "venue": "五峰旗重劃區（礁溪鄉）",
+     "weekday": "五六日"
+    }
+   ],
+   "name": "宜蘭",
+   "tagline": "礁溪溫泉季踩街與音樂會市集"
+  },
+  {
+   "events": [
+    {
+     "category": "市集",
+     "date": "12/12",
+     "food": [
+      {
+       "kind": "冰品",
+       "name": "光復糖廠冰淇淋",
+       "note": "兩球約 50–55 元，園區還能餵魚",
+       "url": "https://travel.yam.com/article/122198"
+      },
+      {
+       "kind": "餐廳",
+       "name": "糖呷春食堂",
+       "note": "糖廠周邊，08:00–20:00",
        "url": "https://gofunit.com/%E8%8A%B1%E8%93%AE%E5%85%89%E5%BE%A9%E7%B3%96%E5%BB%A0/"
       }
-     ]
-    },
-    {
-     "date": "12/13",
-     "weekday": "日",
-     "title": "花蓮聖誕市集 富里場",
+     ],
+     "price": "免費",
+     "reason": "有火舞秀與 LED 光舞，白天先到光復糖廠吃冰、傍晚看點燈，支持重建中的光復。",
+     "recommended": true,
      "time": "15:00–19:30",
-     "venue": "花蓮富里",
-     "category": "市集",
-     "price": "免費",
-     "url": "https://jstmarket.tw/news/monthly-markets-202612"
+     "title": "幸福聖誕城・光復鄉點燈暨音樂會市集",
+     "url": "https://east.taiwan.net.tw/zh-tw/event/6956",
+     "venue": "聖保祿歸化堂前廣場、中華路（光復鄉）",
+     "weekday": "六"
     },
     {
-     "date": "12/5–6、12–13",
-     "weekday": "六日",
-     "title": "釀市集",
-     "time": "11:00–17:00",
-     "venue": "花蓮",
      "category": "市集",
-     "url": "https://jstmarket.tw/news/monthly-markets-202612"
-    }
-   ]
-  },
-  {
-   "name": "台東",
-   "tagline": "鐵道市集",
-   "events": [
-    {
-     "date": "週四–日",
-     "weekday": "每週",
-     "title": "微光集・鐵道市",
-     "time": "17:00–22:00",
-     "venue": "台東鐵道藝術村一帶",
-     "category": "市集",
+     "date": "12/13",
      "price": "免費",
-     "recommended": true,
-     "reason": "台東的聖誕活動還沒公布，這個每週固定的夜間市集是最穩的選擇。",
-     "url": "https://jstmarket.tw/news/monthly-markets-202612",
-     "food": [
-      {
-       "name": "榕樹下米苔目",
-       "kind": "米苔目",
-       "note": "大同路的三代老店，上面灑滿柴魚片。",
-       "url": "https://smiletaiwan.cw.com.tw/article/2245"
-      },
-      {
-       "name": "藍蜻蜓速食專賣店",
-       "kind": "炸雞",
-       "note": "排隊名店，炸雞腿和雞塊必點，週一公休。",
-       "url": "https://www.funtime.com.tw/blog/?p=95136"
-      }
-     ]
+     "time": "15:00–19:30",
+     "title": "幸福聖誕城・富里鄉點燈暨音樂會市集",
+     "url": "https://east.taiwan.net.tw/zh-tw/event/6956",
+     "venue": "站前藝文公園（富里鄉）",
+     "weekday": "日"
     }
-   ]
+   ],
+   "name": "花蓮",
+   "tagline": "縱谷鄉鎮接力點燈音樂市集"
   },
   {
-   "name": "金門",
-   "tagline": "假日市集",
    "events": [
     {
-     "date": "12/4–6",
-     "weekday": "五–日",
-     "title": "浦揪新創市集",
-     "venue": "金門",
-     "category": "市集",
-     "url": "https://kinmen.travel/zh-tw/event-calendar/2026"
-    },
-    {
-     "date": "12/12–13",
-     "weekday": "六日",
-     "title": "金沙歡樂聖誕 × 時光繁星假日市集",
-     "venue": "金門金沙",
-     "category": "市集",
-     "recommended": true,
-     "reason": "離島少見的聖誕市集，可以搭配 12/12–13 的營區導覽一起排。",
-     "url": "https://kinmen.travel/zh-tw/event-calendar/2026",
+     "category": "燈節",
+     "date": "12/4–13",
      "food": [
       {
-       "name": "金城老街小吃",
        "kind": "小吃",
-       "note": "金沙開車約 20 分鐘。早餐吃廣東粥，午餐吃不勾芡的蚵仔麵線。",
-       "url": "https://www.funtime.com.tw/blog/funtime/kinmen-food"
+       "name": "老東台米苔目",
+       "note": "六十年老字號，大同店中午不休息",
+       "url": "https://travel.yam.com/article/125784"
       },
       {
-       "name": "標記小吃店",
-       "kind": "早餐",
-       "note": "金城東門市場附近，手工蛋餅配金門油條。",
-       "url": "https://www.funtime.com.tw/blog/funtime/kinmen-food"
+       "kind": "小吃",
+       "name": "木可蘿蔔糕",
+       "note": "寶桑路，祖傳配方蘿蔔糕與古早味紅茶",
+       "url": "https://smiletaiwan.cw.com.tw/article/4754"
       }
-     ]
+     ],
+     "price": "免費",
+     "reason": "12/3 剛點燈，晚上散步看燈後去市區吃米苔目。",
+     "recommended": true,
+     "time": "17:30–22:00",
+     "title": "「蘋平安安、幸福滿城」聖誕燈飾",
+     "url": "https://www.ettoday.net/news/20261204/3283273.htm",
+     "venue": "臺東縣政府廣場（台東市）",
+     "weekday": "每日"
     },
     {
-     "date": "12/12–13",
-     "weekday": "六日",
-     "title": "營區導覽（南雄線 12/12、金東線 12/13）",
-     "venue": "金門",
-     "category": "導覽",
-     "url": "https://kinmen.travel/zh-tw/event-calendar/2026"
+     "category": "燈節",
+     "date": "12/4–13",
+     "price": "免費",
+     "time": "17:30–22:00",
+     "title": "客家學堂聖誕燈飾",
+     "url": "https://n.yam.com/Article/20261130580164",
+     "venue": "台東客家學堂（台東市寶桑路）",
+     "weekday": "每日"
     }
-   ]
+   ],
+   "name": "台東",
+   "tagline": "縣府廣場「蘋平安安」聖誕樹"
   },
   {
-   "name": "馬祖",
-   "tagline": "慢遊踩點",
    "events": [
     {
-     "date": "12 月",
-     "weekday": "整月",
-     "title": "馬祖慢遊・踩點打卡",
-     "venue": "四鄉五島步道",
-     "category": "戶外",
-     "price": "免費",
-     "recommended": true,
-     "reason": "走完任兩個鄉的步道打卡就能換限量慢遊包，12/15 起南竿有實體兌換點。",
-     "url": "https://www.thehubnews.net/archives/690798",
+     "category": "親子",
+     "date": "12/6",
      "food": [
       {
-       "name": "超群繼光餅",
-       "kind": "繼光餅",
-       "note": "南竿天后宮旁，夾豬排和蔥蛋的「馬祖漢堡」。",
-       "url": "https://supertaste.tvbs.com.tw/hot/354420"
+       "kind": "早餐",
+       "name": "鐘記燒餅",
+       "note": "文康早餐街水缸燒餅，只賣上午，旺季排隊",
+       "url": "https://supertaste.tvbs.com.tw/amp/esg/360741"
       },
       {
-       "name": "阿妹的店鼎邊糊",
        "kind": "早餐",
-       "note": "南竿介壽獅子市場，8 點多就賣完。",
+       "name": "北新橋牛雜湯",
+       "note": "文康商圈排隊早餐，6 點前就有人龍",
+       "url": "https://supertaste.tvbs.com.tw/amp/esg/360741"
+      }
+     ],
+     "reason": "淡季島上少數市集，早上先去文康街吃早餐再過去。",
+     "recommended": true,
+     "time": "09:30–12:00",
+     "title": "澎湖家扶歲末送暖親子園遊會",
+     "url": "https://jstmarket.tw/news/monthly-markets-202612",
+     "venue": "文澳市場東側廣場（馬公市）",
+     "weekday": "日"
+    }
+   ],
+   "name": "澎湖",
+   "tagline": "淡季小島的溫馨園遊會"
+  },
+  {
+   "events": [
+    {
+     "category": "市集",
+     "date": "12/4–6",
+     "title": "浦揪新創市集",
+     "url": "https://kinmen.travel/zh-tw/event-calendar/2026",
+     "venue": "金門",
+     "weekday": "五六日"
+    },
+    {
+     "category": "展覽",
+     "date": "12/5–13",
+     "title": "金門縣書法學會年度會員展暨兩岸書會聯展",
+     "url": "https://kinmen.travel/zh-tw/event-calendar/2026",
+     "venue": "金門",
+     "weekday": "每日"
+    },
+    {
+     "category": "導覽",
+     "date": "12/12",
+     "time": "14:00–16:00",
+     "title": "營區導覽・南雄線",
+     "url": "https://kinmen.travel/zh-tw/event-calendar/2026",
+     "venue": "金門",
+     "weekday": "六"
+    },
+    {
+     "category": "市集",
+     "date": "12/12–13",
+     "food": [
+      {
+       "kind": "早餐",
+       "name": "標記小吃店",
+       "note": "金城東門市場旁，廣東粥、麵線糊配油條；從金沙開車約 20 分鐘",
+       "url": "https://www.funtime.com.tw/blog/funtime/kinmen-food"
+      }
+     ],
+     "reason": "島上聖誕氣氛最濃的週末，12/13 上午可接金東線營區導覽。",
+     "recommended": true,
+     "title": "2026 金沙歡樂聖誕 × 時光繁星假日市集",
+     "url": "https://kinmen.travel/zh-tw/event-calendar/2026",
+     "venue": "金沙鎮",
+     "weekday": "六日"
+    },
+    {
+     "category": "導覽",
+     "date": "12/13",
+     "time": "09:00–11:00",
+     "title": "營區導覽・金東線",
+     "url": "https://kinmen.travel/zh-tw/event-calendar/2026",
+     "venue": "金門",
+     "weekday": "日"
+    }
+   ],
+   "name": "金門",
+   "tagline": "市集、書法展與營區導覽"
+  },
+  {
+   "events": [
+    {
+     "category": "戶外",
+     "date": "12/4–13",
+     "food": [
+      {
+       "kind": "小吃",
+       "name": "萬家香二店",
+       "note": "手工狗麵套餐 110 元",
+       "url": "https://smiletaiwan.cw.com.tw/article/6103"
+      },
+      {
+       "kind": "市場小吃",
+       "name": "介壽獅子市場",
+       "note": "阿妹的店鼎邊糊、陳阿伯蔥油餅",
        "url": "https://supertaste.tvbs.com.tw/hot/354420"
       }
-     ]
+     ],
+     "reason": "完成兩鄉步道打卡可換慢遊包（實體兌換 12/15 起）；早上走步道、中午吃狗麵。",
+     "recommended": true,
+     "title": "馬祖慢遊・踩點打卡零碳足跡輕旅行",
+     "url": "https://www.thehubnews.net/archives/690798",
+     "venue": "南竿朝聖步道、北竿芹壁步道等七條步道",
+     "weekday": "每日"
+    },
+    {
+     "category": "節慶",
+     "date": "12/4–13",
+     "title": "2026 微光馬祖系列活動",
+     "url": "https://www.matsu-nsa.gov.tw/zh-TW/activities/4023",
+     "venue": "馬祖各島",
+     "weekday": "每日"
     }
-   ]
+   ],
+   "name": "馬祖",
+   "tagline": "四鄉五島步道慢遊打卡"
   }
  ],
- "generatedAt": "2026-12-01",
+ "generatedAt": "2026-12-04",
+ "noData": [],
  "pick": {
   "city": "新北",
-  "reason": "這個週末是唯一能同時逛到德國聖誕市集和耶誕城主燈的時間，板橋站出來就到，傍晚 5 點半亮燈前先逛市集吃熱紅酒、德腸，天黑剛好看燈，交通和預算都最輕鬆。",
-  "title": "新北歡樂耶誕城＋德國聖誕市集",
-  "when": "市集 12/4–12/6 · 燈區每日 17:30–23:00",
   "food": [
    {
-    "name": "高記生炒魷魚",
-    "kind": "小吃",
-    "note": "府中黃石市場旁的人氣老店，招牌生炒魷魚羹。",
-    "url": "https://supertaste.tvbs.com.tw/food/346968"
+    "kind": "餐廳",
+    "name": "南美觀園",
+    "note": "板橋民族路58號，傳承西門町三代手藝的日式洋食老店，步行可達市民廣場一帶",
+    "url": "https://www.bella.tw/articles/Travel&foodies/47585"
    },
    {
-    "name": "三豐芋冰城",
-    "kind": "冰品",
-    "note": "板橋民族路 15 號的在地冰店，週一公休。",
-    "url": "https://supertaste.tvbs.com.tw/food/346968"
-   },
-   {
-    "name": "湳雅夜市",
-    "kind": "夜市",
-    "note": "看完燈想吃宵夜可以去。",
-    "url": "https://supertaste.tvbs.com.tw/food/346968"
+    "kind": "糕餅",
+    "name": "長興餅店",
+    "note": "板橋南門街58號的百年餅店，買漢餅當伴手禮",
+    "url": "https://supertaste.tvbs.com.tw/food/346697"
    }
-  ]
+  ],
+  "reason": "19 組卡司免費入場，12/12 盧廣仲、12/13 玖壹壹壓軸，還首度加入虛擬歌手共演。下午先逛新北歡樂耶誕城燈區、到府中一帶吃老店，傍晚再進場卡位最剛好。",
+  "title": "萌幻巨星耶誕演唱會",
+  "when": "12/12（六）–12/13（日）18:00–22:00"
  },
  "range": "12/4（五）– 12/13（日）",
- "weekOf": "2026-12-04",
- "noData": [
-  "基隆",
-  "澎湖"
- ]
+ "weekOf": "2026-12-04"
 }
