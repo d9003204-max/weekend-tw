@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>威力彩號碼分析</title>
+<style>
+:root{--bg:#f3f1ec;--surface:#fff;--ink:#1d2430;--muted:#667080;--line:#dcd8cf;--z1:#c8372d;--z2:#1f5fa8;--hot:#f6e1dc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--surface:#1b212a;--ink:#e8ecf1;--muted:#9aa5b3;--line:#2c3440;--z1:#ef6b5f;--z2:#6ea6eb;--hot:#3a2320;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC","PingFang TC",system-ui,sans-serif;padding:0 16px}
+.wrap{max-width:640px;margin:0 auto;padding:20px 0 48px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:28px}
+h2{margin:0 0 8px;font-size:17px}
+.sub,.note{color:var(--muted);font-size:13px;margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.balls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ball{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;background:var(--z1)}
+.ball.z2{background:var(--z2)}
+.plus{color:var(--muted);margin:0 2px}
+.set{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0}
+.set b{width:3em;color:var(--muted);font-weight:500;font-size:13px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+tr.hi td{background:var(--hot)}
+.warn{border-color:var(--z1)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>威力彩號碼分析</h1>
+    <p class="sub" id="meta">載入中…</p>
+  </header>
+  <section class="card warn"><p class="note">威力彩為獨立隨機開獎，每個號碼每期機率相同；頭獎機率固定 1/22,085,448。以下為歷史統計與回測結果，僅供娛樂參考。</p></section>
+  <section class="card"><h2>上一期開獎</h2><div class="balls" id="last"></div></section>
+  <section class="card"><h2>下一期建議號碼</h2><div id="sets"></div><p class="note" id="strategy"></p></section>
+  <section class="card"><h2>回測（每期只用之前資料，取前 6 名）</h2><table id="bt"></table></section>
+  <section class="card"><h2>第一區分數排名</h2><table id="z1"></table></section>
+  <section class="card"><h2>第二區分數排名</h2><table id="z2"></table></section>
+</div>
+<script>
+const pad = n => String(n).padStart(2, "0");
+const ball = (n, z2) => `<span class="ball${z2 ? " z2" : ""}">${pad(n)}</span>`;
+const balls = (a, b) => a.map(n => ball(n)).join("") + `<span class="plus">＋</span>` + ball(b, true);
+
+fetch("data/prediction.json", {cache: "no-store"}).then(r => r.json()).then(p => {
+  const b = p.basedOn;
+  document.getElementById("meta").textContent = `依 ${b.count} 期歷史資料（至第 ${b.lastPeriod} 期 ${b.lastDate}）`;
+  document.getElementById("last").innerHTML = balls(b.lastZone1, b.lastZone2);
+  document.getElementById("sets").innerHTML = p.sets.map((s, i) =>
+    `<div class="set"><b>第${i + 1}組</b><div class="balls">${balls(s.zone1, s.zone2)}</div></div>`).join("");
+  document.getElementById("strategy").textContent = `採用策略：${p.strategy}`;
+
+  const bt = p.backtest, rows = Object.entries(bt.results || {})
+    .sort((x, y) => y[1]["第一區平均命中"] - x[1]["第一區平均命中"]);
+  document.getElementById("bt").innerHTML = rows.length
+    ? `<tr><th>策略（${bt.periods} 期）</th><th>第一區平均命中</th><th>第二區命中率</th></tr>` +
+      `<tr><td>理論隨機期望</td><td>${bt.expectedZone1.toFixed(3)}</td><td>${(bt.expectedZone2 * 100).toFixed(1)}%</td></tr>` +
+      rows.map(([k, v]) => `<tr${k === p.strategy ? ' class="hi"' : ""}><td>${k}</td><td>${v["第一區平均命中"].toFixed(3)}</td><td>${(v["第二區命中率"] * 100).toFixed(1)}%</td></tr>`).join("")
+    : "<tr><td>未執行回測</td></tr>";
+
+  document.getElementById("z1").innerHTML = `<tr><th>名次</th><th>號碼</th><th>分數</th><th>全期</th><th>近50期</th><th>遺漏</th></tr>` +
+    p.zone1.map((z, i) => `<tr${i < 6 ? ' class="hi"' : ""}><td>${i + 1}</td><td>${pad(z.n)}</td><td>${z.score.toFixed(2)}</td><td>${z.count}</td><td>${z.recent50}</td><td>${z.gap}</td></tr>`).join("");
+  document.getElementById("z2").innerHTML = `<tr><th>名次</th><th>號碼</th><th>分數</th><th>全期</th></tr>` +
+    p.zone2.map((z, i) => `<tr${i === 0 ? ' class="hi"' : ""}><td>${i + 1}</td><td>${pad(z.n)}</td><td>${z.score.toFixed(2)}</td><td>${z.count}</td></tr>`).join("");
+}).catch(() => {
+  document.getElementById("meta").textContent = "尚無 data/prediction.json：請先執行 fetch_data.py 與 predict.py。";
+});
+</script>
+</body>
+</html>
