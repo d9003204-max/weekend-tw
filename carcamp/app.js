@@ -2,9 +2,10 @@
 /* 車泊地圖 — 開啟即定位，列出附近車泊點。
    資料：data/spots.json（由 data/build.py 從車床天地公開地圖轉出），另合併使用者自建泊點（存於本機）。 */
 
-const VERSION = "1.1.0";
-const RELEASED = "2026-12-05";
+const VERSION = "1.1.1";
+const RELEASED = "2026-12-06";
 const CHANGELOG = [
+  ["1.1.1", "2026-12-06", ["修正：開車距離不到 1 公里時單位誤顯示為「公里」", "直線 300 公尺內顯示「就在附近」"]],
   ["1.1.0", "2026-12-05", ["新增字型大小：小／中／大（設定 → 外觀），大字時自動調整排版"]],
   ["1.0.0", "2026-12-05", ["正式版：版本更新提示、關於與隱私說明、首次使用導覽", "泊點資料每週自動更新", "離線提示、資料載入失敗可重試、地圖圖磚快取上限", "主畫面捷徑：附近特約棧點、附近澡點"]],
   ["0.4", "2026-12-04", ["合併重複地點，收藏改用固定編號"]],
@@ -82,6 +83,8 @@ function km(a, b) {
 }
 const fmtKm = d => d < 1 ? `${Math.round(d * 1000)}` : d < 10 ? d.toFixed(1) : Math.round(d) + "";
 const kmUnit = d => d < 1 ? "公尺" : "公里";
+// 直線 300 m 內視為已在現場：路線服務會先繞到最近道路，開車距離反而失真
+const near0 = d => state.posReal && d != null && d < 0.3;
 function nearestCounty(p) {
   let best = null, bd = 1e9;
   for (const [c, [la, ln]] of Object.entries(CENTERS)) { const d = km(p, { lat: la, lng: ln }); if (d < bd) { bd = d; best = c; } }
@@ -273,11 +276,13 @@ function render(refit) {
     if (useRoad) {
       for (const x of page) { const v = road.get(key + "|" + x.s.id); x.r = v && !v.none ? v : null; x.tried = !!v; }
       // 已取得開車距離者依開車距離排序，避免「近的排後面」
-      if (page.some(x => x.r)) page.sort((a, b) => (a.r?.d ?? a.d * 1.35) - (b.r?.d ?? b.d * 1.35));
+      const sortKey = x => near0(x.d) ? x.d : (x.r?.d ?? x.d * 1.35);
+      if (page.some(x => x.r)) page.sort((a, b) => sortKey(a) - sortKey(b));
     }
     $("#list").innerHTML = page.map(({ s, d, r }) => `
       <button class="card${s.partner ? " is-p" : ""}" data-id="${esc(s.id)}">
-        <div class="dist">${r ? `<b>${fmtKm(r.d)}</b><span>公里·開車</span><i>${fmtMin(r.t)}</i>`
+        <div class="dist">${near0(d) ? `<b>${fmtKm(d)}</b><span>${kmUnit(d)}</span><i>就在附近</i>`
+          : r ? `<b>${fmtKm(r.d)}</b><span>${kmUnit(r.d)}·開車</span><i>${fmtMin(r.t)}</i>`
           : d != null ? `<b>${fmtKm(d)}</b><span>${kmUnit(d)}·直線</span>${state.posReal ? "" : `<i class="warn">非目前位置</i>`}` : `<b>—</b>`}</div>
         <div class="body">
           <h3>${esc(s.name)}${state.favs.has(s.id) ? ` <svg class="ico fav"><use href="#i-star"/></svg>` : ""}</h3>
@@ -470,7 +475,7 @@ function openDetail(id) {
 async function loadRoute(s) {
   const el = $("#roadInfo"); if (!el) return;
   const cached = road.get(posKey() + "|" + s.id);
-  const show = v => { if ($("#roadInfo") === el) el.innerHTML = v && v.d != null ? `<span>開車（路線估算）</span><b>${fmtKm(v.d)} 公里 · ${fmtMin(v.t)}</b>` : `<span>開車</span><b>無法估算</b>`; };
+  const show = v => { if ($("#roadInfo") === el) el.innerHTML = v && v.d != null ? `<span>開車（路線估算）</span><b>${fmtKm(v.d)} ${kmUnit(v.d)} · ${fmtMin(v.t)}</b>` : `<span>開車</span><b>無法估算</b>`; };
   if (cached) return show(cached.none ? null : cached);
   try {
     const u = `https://router.project-osrm.org/route/v1/driving/${state.pos.lng.toFixed(5)},${state.pos.lat.toFixed(5)};${s.lng.toFixed(5)},${s.lat.toFixed(5)}?overview=false`;
