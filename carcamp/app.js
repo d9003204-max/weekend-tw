@@ -2,9 +2,10 @@
 /* 車泊地圖 — 開啟即定位，列出附近車泊點。
    資料：data/spots.json（由 data/build.py 從車床天地公開地圖轉出），另合併使用者自建泊點（存於本機）。 */
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const RELEASED = "2026-12-05";
 const CHANGELOG = [
+  ["1.1.0", "2026-12-05", ["新增字型大小：小／中／大（設定 → 外觀），大字時自動調整排版"]],
   ["1.0.0", "2026-12-05", ["正式版：版本更新提示、關於與隱私說明、首次使用導覽", "泊點資料每週自動更新", "離線提示、資料載入失敗可重試、地圖圖磚快取上限", "主畫面捷徑：附近特約棧點、附近澡點"]],
   ["0.4", "2026-12-04", ["合併重複地點，收藏改用固定編號"]],
   ["0.3", "2026-12-03", ["地區細分到鄉鎮", "顯示開車距離與時間，標示定位狀態"]],
@@ -151,7 +152,8 @@ function gotPos(p, manual) {
   state.pos = np; state.posReal = true; state.acc = p.coords.accuracy; state.posTime = Date.now(); state.locErr = "";
   store.set("lastPos", { ...np, t: state.posTime });
   $("#loc").className = "loc";
-  $("#locText").textContent = `你在 ${nearestCounty(np)} 附近 · 精準度 ±${state.acc < 1000 ? Math.round(state.acc) + " m" : (state.acc / 1000).toFixed(1) + " km"}`;
+  $("#locText").textContent = `${nearestCounty(np)}附近 · ±${state.acc < 1000 ? Math.round(state.acc) + " m" : (state.acc / 1000).toFixed(1) + " km"}`;
+  $("#loc").title = `你在 ${nearestCounty(np)} 附近，定位精準度 ±${Math.round(state.acc)} 公尺`;
   if (manual && state.region !== "near") { state.region = "near"; state.town = ""; syncControls(); }
   if (moved || manual) render(true);
   if (manual) toast("已更新位置");
@@ -551,6 +553,9 @@ function openSettings() {
   openSheet(`
     ${sheetHead("設定")}
     <button class="sec rowbtn" id="about"><span><b>關於車泊地圖</b><small>版本 ${VERSION} · 隱私與免責說明 · 更新紀錄</small></span>${ico("chev")}</button>
+    <div class="sec"><h4>字型大小</h4>
+      <div class="fsseg" role="group" aria-label="字型大小">${[["s", "小"], ["m", "中"], ["l", "大"]].map(([k, l]) => `<button data-fs="${k}" aria-pressed="${store.get("fs", "m") === k}">${l}</button>`).join("")}</div>
+      <div class="fsprev"><b>蘇澳服務區</b><span>宜蘭 蘇澳鎮 · 廁所、水源、淋浴、電源 · 開車約 4 時 31 分</span></div></div>
     <div class="sec"><h4>外觀</h4>
       <select class="sel block" id="theme"><option value="auto">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></div>
     <div class="sec"><h4>資料來源</h4>
@@ -566,6 +571,10 @@ function openSettings() {
     <input type="file" id="file" accept="application/json,.json" hidden>
     <p class="foot">地圖 © OpenStreetMap 貢獻者 · 天氣 Open-Meteo · 開車距離 OSRM</p>`);
   $("#about").onclick = openAbout;
+  document.querySelectorAll(".fsseg button").forEach(b => b.onclick = () => {
+    store.set("fs", b.dataset.fs); applyFs();
+    document.querySelectorAll(".fsseg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  });
   $("#theme").value = store.get("theme", "auto");
   $("#theme").onchange = e => { store.set("theme", e.target.value); applyTheme(); };
   $("#imp").onclick = () => $("#file").click();
@@ -584,6 +593,11 @@ function openSettings() {
       toast("已匯入備份"); render(); openSettings();
     } catch { toast("檔案格式錯誤"); }
   };
+}
+function applyFs() {
+  const f = store.get("fs", "m");
+  if (f === "s" || f === "l") document.documentElement.dataset.fs = f; else document.documentElement.removeAttribute("data-fs");
+  if (map) setTimeout(() => map.invalidateSize(), 50);
 }
 function applyTheme() {
   const t = store.get("theme", "auto");
@@ -724,7 +738,7 @@ function start() {
 }
 
 (async function init() {
-  applyTheme();
+  applyTheme(); applyFs();
   initControls();
   setupOffline();
   setupUpdates();
