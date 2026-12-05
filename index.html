@@ -119,19 +119,6 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .more{align-self:center;font:inherit;font-size:.93rem;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:999px;min-height:2.4rem;padding:0 18px;cursor:pointer}
 .chip.live{border-color:#1b8a7a;color:#1b8a7a;font-weight:700}
 .mpin.live{background:#1b8a7a}
-.settings{margin-top:8px;font-size:.93rem}
-.settings summary{cursor:pointer;color:var(--muted);min-height:2.2rem;display:flex;align-items:center}
-.settings .box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-top:6px}
-.settings p{margin:0;font-size:.87rem;color:var(--muted)}
-.settings input{font:inherit;font-size:.93rem;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-.settings .row{display:flex;gap:8px;flex-wrap:wrap}
-.gstar{font-size:.93rem;font-weight:700;color:#b26a00}
-.gmeta{display:block;font-size:.87rem;color:var(--muted)}
-.chip.rank{background:#fff4dc;border-color:transparent;color:#8a5200;font-weight:700}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip.rank{background:#3a2c10;color:#f2c46b} :root:not([data-theme="light"]) .gstar{color:#f2c46b}}
-.gmeta .chip{vertical-align:middle}
-.chip.open{border-color:#2e9e4f;color:#2e9e4f}
-.chip.closed{border-color:var(--line);color:var(--muted)}
 .when{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .chipbtn{font:inherit;font-size:.93rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;min-height:2.4rem;padding:0 14px;cursor:pointer}
 .chipbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -175,15 +162,6 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       <button type="button" class="fsbtn" data-fs="lg" style="font-size:19px">A</button>
       <button type="button" class="fsbtn" data-fs="xl" style="font-size:23px">A</button>
     </div>
-    <details class="settings" id="gset">
-      <summary>⚙️ Google 地圖評價設定</summary>
-      <div class="box">
-        <p>填入 Google Maps API 金鑰後，「所在地美食推薦」會依 Google 地圖評價挑出附近最高分的 6 家。金鑰只存在這支手機上。</p>
-        <input id="gkey" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上金鑰（AIza 開頭）">
-        <div class="row"><button type="button" class="act nav" id="gsave">儲存並搜尋</button><button type="button" class="act" id="gclear">清除</button></div>
-        <p id="gmsg"></p>
-      </div>
-    </details>
   </header>
 
   <div id="note" class="note" hidden></div>
@@ -203,7 +181,6 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
   </footer>
 </div>
 
-<script src="config.js"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);
@@ -244,14 +221,12 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     const close = out.filter(x => x.d <= 50);
     return (close.length >= 3 ? close : out.slice(0, 6)).slice(0, 12);
   }
-  let locForce = false;
-  function locate(force){
-    locForce = force === true;
+  function locate(){
     if (!canLocate) return;
     locState = "locating"; render();
     navigator.geolocation.getCurrentPosition(pos => {
       here = { lat: pos.coords.latitude, lng: pos.coords.longitude, t: Date.now() };
-      store.set("here", here); locState = "ok"; liveFood = null; render(); refreshLive(locForce);
+      store.set("here", here); locState = "ok"; render(); refreshLive();
     }, err => {
       locState = err && err.code === 1 ? "denied" : "failed"; render();
       if (here) refreshLive();
@@ -261,12 +236,10 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
 
   // Live data, fetched on every launch and every 重新定位:
   //  - events: Ministry of Culture open data (CORS-enabled JSON with venue coordinates), filtered to the next 10 days near you
-  //  - food: OpenStreetMap restaurants around you via the Overpass API
   const CULTURE_URL = "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=all";
-  const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   const CAT = {"1":"音樂","2":"戲劇","3":"舞蹈","4":"親子","5":"獨立音樂","6":"展覽","7":"講座","8":"電影","11":"綜藝","13":"競賽","14":"徵選","15":"其他","16":"研習","17":"演唱會","19":"研習"};
   const WD = "日一二三四五六";
-  let culture = null, cultureAt = 0, liveFood = null, liveAt = 0, evState = "idle", foodState = "idle", showAllFood = false, showAllLive = false;
+  let culture = null, cultureAt = 0, liveAt = 0, evState = "idle", showAllLive = false;
 
   async function fetchCulture(){
     if (culture && Date.now() - cultureAt < 30 * 60 * 1000) return culture;
@@ -308,84 +281,6 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     });
   }
 
-  const KIND = { restaurant:"餐廳", fast_food:"小吃", cafe:"咖啡", ice_cream:"冰品", food_court:"美食街" };
-  const CUIS = { chinese:"中式", taiwanese:"台式", japanese:"日式", korean:"韓式", noodle:"麵食", ramen:"拉麵", sushi:"壽司", hot_pot:"火鍋",
-    barbecue:"燒烤", dumpling:"水餃", breakfast:"早餐", coffee_shop:"咖啡", bubble_tea:"手搖飲", tea:"茶飲", dessert:"甜點", vegetarian:"素食",
-    seafood:"海鮮", beef_noodle:"牛肉麵", rice:"飯食", italian:"義式", american:"美式", thai:"泰式", vietnamese:"越式", pizza:"披薩", burger:"漢堡", bakery:"烘焙" };
-  const DAYS = { Mo:"一", Tu:"二", We:"三", Th:"四", Fr:"五", Sa:"六", Su:"日", PH:"國定假日", off:"休" };
-  async function fetchFood(){
-    const q = "[out:json][timeout:20];nwr(around:2000," + here.lat.toFixed(5) + "," + here.lng.toFixed(5) + ')["amenity"~"^(restaurant|fast_food|cafe|ice_cream|food_court)$"]["name"];out center tags 120;';
-    let lastErr;
-    for (const ep of OVERPASS){
-      try{
-        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
-        const r = await fetch(ep + "?data=" + encodeURIComponent(q), { signal: ctl.signal });
-        clearTimeout(tm);
-        if (!r.ok) throw new Error(r.status);
-        const j = await r.json();
-        return (j.elements || []).map(el0 => {
-          const t = el0.tags || {}, la = el0.lat != null ? el0.lat : el0.center && el0.center.lat, ln = el0.lon != null ? el0.lon : el0.center && el0.center.lon;
-          if (la == null || ln == null) return null;
-          const cu = String(t.cuisine || "").split(";").map(c => CUIS[c.trim()]).filter(Boolean).slice(0, 2);
-          const hours = t.opening_hours ? "營業：" + t.opening_hours.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, m => DAYS[m]) : "";
-          return { name: t["name:zh"] || t.name, kind: cu[0] || KIND[t.amenity] || "餐廳", lat: la, lng: ln, chain: !!(t.brand || t["brand:wikidata"]),
-            note: [cu.length > 1 ? cu.join("、") : "", t["addr:street"] ? (t["addr:street"] + (t["addr:housenumber"] ? t["addr:housenumber"] + "號" : "")) : "", hours].filter(Boolean).join(" · "),
-            d: km([here.lat, here.lng], [la, ln]) };
-        }).filter(Boolean)
-          // Local shops first; chains only after them.
-          .sort((a,b) => (a.d + (a.chain ? 0.6 : 0)) - (b.d + (b.chain ? 0.6 : 0))).slice(0, 30);
-      }catch(e){ lastErr = e; }
-    }
-    throw lastErr || new Error("overpass");
-  }
-  // ---- Google Maps top-rated food around you (Places API, needs a browser key) ----
-  const gKey = () => store.get("gkey") || ((window.WEEKEND_TW_CONFIG || {}).googleMapsKey || "");
-  let gState = "idle", gList = null, gLoader = null;
-  window.gm_authFailure = () => { gState = "badkey"; gList = null; gLoader = null; render(); };
-  function loadGoogle(key){
-    if (window.google && google.maps && google.maps.importLibrary) return Promise.resolve();
-    if (!gLoader) gLoader = new Promise((ok, bad) => {
-      window.__gmReady = () => ok();
-      const sc = document.createElement("script");
-      sc.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key) + "&v=weekly&loading=async&language=zh-TW&region=TW&callback=__gmReady";
-      sc.async = true; sc.onerror = () => { gLoader = null; bad(new Error("gmaps")); };
-      document.head.append(sc);
-    });
-    return gLoader;
-  }
-  const PRICE = { INEXPENSIVE: "$", MODERATE: "$$", EXPENSIVE: "$$$", VERY_EXPENSIVE: "$$$$" };
-  async function fetchGoogleFood(force){
-    const c = store.get("gcache");
-    // Same spot within 30 minutes: reuse the last answer instead of spending another search.
-    if (!force && c && Array.isArray(c.list) && Date.now() - c.t < 30 * 60 * 1000 && km([c.lat, c.lng], [here.lat, here.lng]) < 0.3) return c.list;
-    await loadGoogle(gKey());
-    const { Place, SearchNearbyRankPreference } = await google.maps.importLibrary("places");
-    const fields = ["id","displayName","location","rating","userRatingCount","formattedAddress","googleMapsURI","primaryTypeDisplayName","priceLevel","businessStatus","regularOpeningHours"];
-    const ask = async radius => (await Place.searchNearby({ fields,
-      locationRestriction: { center: { lat: here.lat, lng: here.lng }, radius },
-      includedTypes: ["restaurant","cafe","bakery","meal_takeaway"], maxResultCount: 20,
-      rankPreference: SearchNearbyRankPreference.POPULARITY, language: "zh-TW", region: "tw" })).places || [];
-    const byId = new Map();
-    const add = ps => ps.forEach(p => { if (p && p.id && p.location && typeof p.rating === "number" && !/CLOSED/.test(p.businessStatus || "")) byId.set(p.id, p); });
-    add(await ask(1500));
-    if ([...byId.values()].filter(p => (p.userRatingCount || 0) >= 50).length < 6) add(await ask(4000));
-    let pool = [...byId.values()];
-    // A 5.0 from three reviews should not beat a 4.6 from two thousand: prefer places with enough reviews.
-    for (const min of [50, 10, 0]){ const f = pool.filter(p => (p.userRatingCount || 0) >= min); if (f.length >= 6 || min === 0){ pool = f; break; } }
-    pool.sort((a,b) => (b.rating - a.rating) || ((b.userRatingCount || 0) - (a.userRatingCount || 0)));
-    const top = pool.slice(0, 6);
-    const list = [];
-    for (let i = 0; i < top.length; i++){
-      const p = top[i]; let open = null;
-      try { if (p.regularOpeningHours) open = await p.isOpen(); } catch(e){}
-      list.push({ id: p.id, name: p.displayName || "", rating: p.rating, count: p.userRatingCount || 0, rank: i + 1,
-        type: p.primaryTypeDisplayName || "", addr: (p.formattedAddress || "").replace(/^\d{3,6}\s*/, "").replace(/^台灣/, ""),
-        lat: p.location.lat(), lng: p.location.lng(), url: p.googleMapsURI || "", price: PRICE[p.priceLevel] || "", open: open == null ? null : !!open });
-    }
-    store.set("gcache", { lat: here.lat, lng: here.lng, t: Date.now(), list });
-    return list;
-  }
-
   // ---- date filter for events: 全部 / 今天 / 明天 / 這個週末 ----
   let evWhen = "all";
   const day0 = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
@@ -413,16 +308,10 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
   }
   const fits = (e, w) => { const r = rangeOf(e); if (!r) return w === "all"; if (r[1] < day0(new Date())) return false; const win = windowOf(w); return !win || (r[0] <= win[1] && r[1] >= win[0]); };
 
-  function refreshLive(force){
+  function refreshLive(){
     if (!here) return;
-    evState = "loading"; showAllFood = false; showAllLive = false;
+    evState = "loading"; showAllLive = false; render();
     fetchCulture().then(() => { evState = "ok"; }).catch(() => { evState = "err"; }).finally(() => { liveAt = Date.now(); render(); });
-    const osm = () => { foodState = "loading"; render(); fetchFood().then(list => { liveFood = list; foodState = "ok"; }).catch(() => { foodState = "err"; }).finally(() => { liveAt = Date.now(); render(); }); };
-    if (gKey()){
-      gState = "loading"; render();
-      fetchGoogleFood(force).then(list => { gList = list; gState = "ok"; }).catch(() => { if (gState !== "badkey") gState = "err"; gList = null; osm(); })
-        .finally(() => { liveAt = Date.now(); render(); });
-    } else { gState = "nokey"; osm(); }
   }
 
   function render(){
@@ -495,7 +384,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     });
     return leaflet;
   }
-  function drawMap(box, items, foods){
+  function drawMap(box, items){
     loadLeaflet().then(L => {
       if (!box.isConnected) return;
       if (map) { map.remove(); map = null; }
@@ -516,15 +405,8 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
         L.marker([x.e.lat, x.e.lng], { icon }).addTo(map).bindPopup(pop);
         pts.push([x.e.lat, x.e.lng]);
       });
-      (foods || []).forEach(f => {
-        const pop = document.createElement("div");
-        pop.append(el("b", null, f.name), el("span", null, (f.rating ? "⭐ " + f.rating.toFixed(1) + " · " : (f.kind ? f.kind + " · " : "")) + distText(km([here.lat, here.lng], [f.lat, f.lng]))), document.createElement("br"));
-        const a = el("a", null, "🧭 導航"); a.href = navUrl(f.name, [f.lat, f.lng], null, "", f.id); a.target = "_blank"; a.rel = "noopener"; pop.append(a);
-        L.circleMarker([f.lat, f.lng], { radius: 7, color: "#fff", weight: 2, fillColor: "#2e9e4f", fillOpacity: 1 }).addTo(map).bindPopup(pop);
-      });
       // Frame you and the closest things, so one far-away event does not zoom the map out to the whole island.
       const near = pts.slice(1).map(p => [p, km(pts[0], p)]).sort((a,b) => a[1] - b[1]).slice(0, 8).map(x => x[0]);
-      (foods || []).slice(0, 6).forEach(f => near.push([f.lat, f.lng]));
       if (near.length) map.fitBounds([pts[0], ...near], { padding: [28, 28], maxZoom: 15 }); else map.setView(pts[0], 14);
     }).catch(() => { box.replaceChildren(el("div","note","地圖載入失敗，請確認網路後按「重新定位」。")); });
   }
@@ -544,7 +426,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     const h = el("h3",null,"你附近");
     if (here){ const nc = nearestCity(); if (nc) h.append(el("small",null,"目前在 " + nc.n + " 一帶")); }
     const btn = el("button","locbtn", locState === "locating" ? "定位中…" : "📍 重新定位");
-    btn.type = "button"; btn.disabled = locState === "locating"; btn.onclick = () => locate(true);
+    btn.type = "button"; btn.disabled = locState === "locating"; btn.onclick = locate;
     head.append(h, btn); sec.append(head);
     if (locState === "denied" || locState === "failed" || locState === "unsupported"){
       sec.append(el("div","note", locState === "denied"
@@ -557,38 +439,24 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       list.append(sec); return;
     }
     const bar = el("div","livebar");
-    const st = (s, what) => s === "loading" ? "⏳ 正在搜尋" + what + "…" : s === "err" ? "⚠️ " + what + "暫時查不到" : s === "badkey" ? "⚠️ Google 金鑰無法使用" : s === "ok" ? "✓ " + what + "已更新" : "";
-    [st(evState, "附近活動"), st(gKey() ? gState : foodState, "附近美食"), liveAt ? "更新於 " + hm(new Date(liveAt)) : ""].filter(Boolean).forEach(t => bar.append(el("span", null, t)));
+    const st = (s, what) => s === "loading" ? "⏳ 正在搜尋" + what + "…" : s === "err" ? "⚠️ " + what + "暫時查不到" : s === "ok" ? "✓ " + what + "已更新" : "";
+    [st(evState, "附近活動"), liveAt ? "更新於 " + hm(new Date(liveAt)) : ""].filter(Boolean).forEach(t => bar.append(el("span", null, t)));
     sec.append(bar);
 
     const items = nearby().filter(x => fits(x.e, evWhen));
     const lives = liveEvents().filter(e => fits(e, evWhen)).map(e => ({ e, city: "", exact: true, d: km([here.lat, here.lng], [e.lat, e.lng]) }));
     const liveShown = showAllLive ? lives : lives.slice(0, 8);
     [...items, ...liveShown].forEach((x, i) => { x.n = i + 1; });
-    const useG = gState === "ok" && gList && gList.length;
-    const osm = (liveFood || []).slice().sort((a,b) => a.d - b.d).slice(0, 6);
-    const foods = useG ? gList.slice().sort((a,b) => km([here.lat, here.lng], [a.lat, a.lng]) - km([here.lat, here.lng], [b.lat, b.lng])) : osm;
-
-    const mapBox = el("div","map"); mapBox.setAttribute("role","region"); mapBox.setAttribute("aria-label","附近美食與活動地圖");
+    const mapBox = el("div","map"); mapBox.setAttribute("role","region"); mapBox.setAttribute("aria-label","附近活動地圖");
     sec.append(mapBox);
     const unplaced = items.filter(x => !x.exact).length;
-    sec.append(el("span","map-note","藍點是你，綠點是推薦美食；橘色是小編精選、綠松色是即時藝文活動（數字對應下方卡片）。" + (unplaced ? "有 " + unplaced + " 個活動場地分散，沒有標在地圖上。" : "")));
-    drawMap(mapBox, [...items, ...liveShown], foods);
+    sec.append(el("span","map-note","藍點是你，橘色是小編精選、綠松色是即時藝文活動，數字對應下方活動卡。" + (unplaced ? "有 " + unplaced + " 個活動場地分散，沒有標在地圖上。" : "")));
+    drawMap(mapBox, [...items, ...liveShown]);
 
     const sh = (t, sub) => { const h = el("h4","subh",t); if (sub) h.append(el("small",null,sub)); return h; };
     const gmSearch = "https://www.google.com/maps/search/" + encodeURIComponent("美食") + "/@" + here.lat.toFixed(5) + "," + here.lng.toFixed(5) + ",16z";
-    sec.append(sh("所在地美食推薦", useG ? "Google 地圖評價前 6 名 · 由近到遠" : "附近餐廳 · 由近到遠"));
-    if (useG) sec.append(gfood(foods));
-    else if (gState === "loading") sec.append(el("div","note","正在用 Google 地圖找附近評價最高的店…"));
-    else {
-      if (gState === "nokey") sec.append(el("div","note","還沒設定 Google 地圖金鑰，先列出地圖上離你最近的餐廳（沒有評價）。到上方「⚙️ Google 地圖評價設定」填入金鑰後，就會改成依評價挑選。"));
-      else if (gState === "badkey") sec.append(el("div","note","Google 地圖金鑰無法使用（可能還沒啟用 Places API、沒開帳單，或網址限制不符），先改用地圖資料。"));
-      else if (gState === "err") sec.append(el("div","note","Google 地圖暫時查不到，先改用地圖資料。"));
-      if (osm.length) sec.append(eats(osm, "附近餐廳（OpenStreetMap）"));
-      else if (foodState === "loading") sec.append(el("div","note","正在搜尋附近餐廳…"));
-      else if (foodState === "err") sec.append(el("div","note","附近餐廳資料暫時連不上，稍後按「重新定位」再試。"));
-    }
-    const more = el("a","act morelink","在 Google 地圖看更多附近美食 ↗"); more.href = gmSearch; more.target = "_blank"; more.rel = "noopener"; sec.append(more);
+    sec.append(sh("所在地美食"));
+    const more = el("a","act nav morelink","🍜 在 Google 地圖看附近美食 ↗"); more.href = gmSearch; more.target = "_blank"; more.rel = "noopener"; sec.append(more);
 
     sec.append(sh("附近活動"));
     const when = el("div","when"); when.setAttribute("role","group"); when.setAttribute("aria-label","活動日期");
@@ -608,29 +476,6 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     }
     if (!items.length && !lives.length && evState !== "loading") sec.append(el("div","note", evWhen === "all" ? "附近目前沒有找到活動。" : "這個時段附近沒有找到活動，換個日期看看。"));
     list.append(sec);
-  }
-
-  function gfood(list){
-    const box = el("div","eats");
-    const ul = el("ul");
-    list.forEach(f => {
-      const li = el("li");
-      li.append(el("b",null,f.name));
-      li.append(el("span","chip rank","評價第 " + f.rank + " 名"));
-      const meta = el("span","gmeta");
-      meta.append(el("span","gstar","⭐ " + f.rating.toFixed(1)), document.createTextNode("（" + f.count.toLocaleString("zh-TW") + " 則評論）" + [f.type, f.price].filter(Boolean).map(x => " · " + x).join("")));
-      if (f.open !== null){ meta.append(document.createTextNode(" ")); meta.append(el("span","chip " + (f.open ? "open" : "closed"), f.open ? "營業中" : "休息中")); }
-      li.append(meta);
-      if (f.addr) li.append(el("span","fnote",f.addr));
-      const row = el("div","frow");
-      row.append(el("span","fd","📍 距你約 " + kmText(km([here.lat, here.lng], [f.lat, f.lng]))));
-      row.append(navBtn(navUrl(f.name, [f.lat, f.lng], null, "", f.id)));
-      if (f.url && f.url.startsWith("https://")){ const a = el("a","act","Google 評論 ↗"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; row.append(a); }
-      li.append(row);
-      ul.append(li);
-    });
-    box.append(ul);
-    return box;
   }
 
   function eats(list, title){
@@ -722,20 +567,6 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       $("#empty").replaceChildren(el("h2",null,"讀不到活動資料"), document.createTextNode("請確認網路連線後重新整理頁面。"));
     }
   }
-  (function settings(){
-    const inp = $("#gkey"), msg = $("#gmsg");
-    inp.value = store.get("gkey") || "";
-    if (!gKey()) msg.textContent = "目前沒有金鑰：美食改用地圖資料（沒有評價）。";
-    else msg.textContent = store.get("gkey") ? "已在這支手機設定金鑰。" : "使用網站內建的金鑰。";
-    $("#gsave").onclick = () => {
-      const v = inp.value.trim();
-      if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(v)){ msg.textContent = "金鑰格式看起來不對，應該是 AIza 開頭的一長串英數字。"; return; }
-      store.set("gkey", v); store.set("gcache", null); gLoader = null; msg.textContent = "已儲存，正在用 Google 地圖搜尋…";
-      if (window.google && google.maps) { msg.textContent = "已儲存。換金鑰需要重新開啟 App 才會生效。"; }
-      city = "附近"; render(); locate(true);
-    };
-    $("#gclear").onclick = () => { store.set("gkey", null); store.set("gcache", null); inp.value = ""; msg.textContent = "已清除。"; gList = null; refreshLive(true); };
-  })();
   document.querySelectorAll(".fsbtn").forEach(b => {
     const sync = () => document.querySelectorAll(".fsbtn").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.fs === (document.documentElement.dataset.fs || "lg"))));
     b.onclick = () => { document.documentElement.dataset.fs = b.dataset.fs; try { localStorage.setItem("fs", b.dataset.fs); } catch(e){} sync(); if (map) setTimeout(() => map.invalidateSize(), 50); };
