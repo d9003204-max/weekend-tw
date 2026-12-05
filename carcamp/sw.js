@@ -2,7 +2,7 @@
 // - App 外殼：網路優先，失敗時讀快取，讓 App 在山區、海邊收訊差時仍可開啟
 // - 地圖圖磚：快取優先，最多保留 TILE_MAX 張，避免手機空間被吃光
 // - 新版本：先下載好、等使用者按「更新」才切換（由頁面送 SKIP_WAITING）
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const CACHE = "carcamp-" + VERSION;
 const TILES = "carcamp-tiles";
 const TILE_MAX = 600;
