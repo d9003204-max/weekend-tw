@@ -94,6 +94,11 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .pick .eats{background:rgba(255,255,255,.1)}
 .pick .eats-h,.pick .eats .fnote{color:var(--pick-ink);opacity:.85}
 .pick .eats .kind,.pick .eats a{color:var(--pick-ink);border-color:currentColor}
+.chip.dist{background:var(--ink);color:var(--bg);border-color:transparent;font-weight:700}
+.near-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.locbtn{font:inherit;font-size:13px;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.city > .eats{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:0}
+.eats .from{display:block;font-size:12px;color:var(--muted)}
 .empty,.note{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted);font-size:14px}
 .empty h2{font-family:var(--f-display);color:var(--ink);font-size:18px;margin:0 0 6px}
 footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
@@ -136,7 +141,50 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
                   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
-  let issues = [], current = null, city = store.get("city") || "全部";
+  const canLocate = "geolocation" in navigator;
+  let issues = [], current = null, city = canLocate ? "附近" : (store.get("city") || "全部");
+  if (city === "附近" && !canLocate) city = "全部";
+  // Location: last known position shows instantly; a fresh fix is requested on every launch.
+  let here = store.get("here"), locState = canLocate ? "locating" : "unsupported";
+  const CITY_POS = {"基隆":[25.128,121.739],"台北":[25.038,121.564],"新北":[25.012,121.465],"桃園":[24.994,121.301],
+    "新竹":[24.804,120.971],"苗栗":[24.560,120.821],"台中":[24.148,120.674],"彰化":[24.075,120.544],"南投":[23.910,120.684],
+    "雲林":[23.709,120.431],"嘉義":[23.480,120.449],"台南":[22.997,120.212],"高雄":[22.627,120.301],"屏東":[22.669,120.488],
+    "宜蘭":[24.757,121.753],"花蓮":[23.977,121.604],"台東":[22.756,121.144],"澎湖":[23.571,119.579],"金門":[24.436,118.319],"馬祖":[26.160,119.951]};
+  const norm = n => String(n || "").replace(/臺/g,"台").replace(/[縣市]$/,"");
+  function km(a, b){
+    const R = 6371, r = x => x * Math.PI / 180;
+    const dLat = r(b[0]-a[0]), dLng = r(b[1]-a[1]);
+    const h = Math.sin(dLat/2)**2 + Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLng/2)**2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function nearestCity(){
+    let best = null;
+    Object.entries(CITY_POS).forEach(([n,p]) => { const d = km([here.lat,here.lng], p); if (!best || d < best.d) best = { n, d }; });
+    return best;
+  }
+  function nearby(){
+    const out = [];
+    ((current && current.cities) || []).forEach(c => (c.events || []).forEach(e => {
+      const exact = typeof e.lat === "number" && typeof e.lng === "number";
+      const p = exact ? [e.lat, e.lng] : CITY_POS[norm(c.name)];
+      if (p) out.push({ e, city: c.name, exact, d: km([here.lat, here.lng], p) });
+    }));
+    // Events without their own coordinates are only placed at the county centre, so rank them after located ones.
+    const rank = x => x.d + (x.exact ? 0 : 10);
+    out.sort((a,b) => rank(a) - rank(b));
+    const close = out.filter(x => x.d <= 50);
+    return (close.length >= 3 ? close : out.slice(0, 6)).slice(0, 12);
+  }
+  function locate(){
+    if (!canLocate) return;
+    locState = "locating"; render();
+    navigator.geolocation.getCurrentPosition(pos => {
+      here = { lat: pos.coords.latitude, lng: pos.coords.longitude, t: Date.now() };
+      store.set("here", here); locState = "ok"; render();
+    }, err => {
+      locState = err && err.code === 1 ? "denied" : "failed"; render();
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
+  }
   let saved = new Set(store.get("saved") || []);
 
   function render(){
@@ -148,7 +196,7 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
 
     // Pick of the week
     const pk = $("#pick"); pk.replaceChildren();
-    if (iss.pick && iss.pick.title){
+    if (iss.pick && iss.pick.title && city !== "附近"){
       pk.hidden = false;
       pk.append(el("span","tag","本週最推薦 · " + (iss.pick.city || "")), el("h2",null,iss.pick.title));
       if (iss.pick.when) pk.append(el("span","meta",iss.pick.when));
@@ -157,12 +205,13 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
     } else pk.hidden = true;
 
     const cities = Array.isArray(iss.cities) ? iss.cities : [];
-    const names = ["全部", "已收藏", ...cities.map(c => c.name)];
+    const names = [...(canLocate ? ["附近"] : []), "全部", "已收藏", ...cities.map(c => c.name)];
     if (!names.includes(city)) city = "全部";
     const tabs = $("#tabs"); tabs.replaceChildren(); tabs.hidden = false;
     names.forEach(n => {
       const b = el("button","tab",n); b.type = "button"; b.setAttribute("aria-pressed", String(n === city));
-      let count = n === "全部" ? cities.reduce((a,c)=>a+(c.events||[]).length,0)
+      let count = n === "附近" ? (here ? nearby().length : "📍")
+                : n === "全部" ? cities.reduce((a,c)=>a+(c.events||[]).length,0)
                 : n === "已收藏" ? cities.reduce((a,c)=>a+(c.events||[]).filter(e=>saved.has(key(e))).length,0)
                 : ((cities.find(c=>c.name===n)||{}).events||[]).length;
       b.append(el("span","n",String(count)));
@@ -171,6 +220,7 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
     });
 
     const list = $("#list"); list.replaceChildren();
+    if (city === "附近"){ renderNear(list); return; }
     let shown = 0;
     cities.forEach(c => {
       if (city !== "全部" && city !== "已收藏" && city !== c.name) return;
@@ -191,9 +241,38 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
     }
   }
 
-  function eats(list){
+  function renderNear(list){
+    const sec = el("section","city");
+    const head = el("div","near-head");
+    const h = el("h3",null,"你附近");
+    if (here){ const nc = nearestCity(); if (nc) h.append(el("small",null,"目前在 " + nc.n + " 一帶")); }
+    const btn = el("button","locbtn", locState === "locating" ? "定位中…" : "📍 重新定位");
+    btn.type = "button"; btn.disabled = locState === "locating"; btn.onclick = locate;
+    head.append(h, btn); sec.append(head);
+    if (locState === "denied" || locState === "failed" || locState === "unsupported"){
+      sec.append(el("div","note", locState === "denied"
+        ? "沒有定位權限，所以無法顯示附近活動。iPhone 請到「設定 → 隱私權與安全性 → 定位服務 → Safari 網站」改成「使用 App 期間」，再回來按「重新定位」。"
+        : locState === "failed" ? "這次定位沒有成功（可能訊號不好），按「重新定位」再試一次。" + (here ? "下面先用上次的位置。" : "")
+        : "這個瀏覽器不支援定位。"));
+    }
+    if (!here){
+      if (locState === "locating") sec.append(el("div","note","正在取得你的位置，第一次使用時請按「允許」。"));
+      list.append(sec); return;
+    }
+    const items = nearby();
+    if (!items.length){ sec.append(el("div","note","本期沒有活動資料。")); list.append(sec); return; }
+    if (items[0].d > 50) sec.append(el("div","note","50 公里內沒有整理到活動，下面是離你最近的幾個。"));
+    // Food picks from the nearby events, nearest first, de-duplicated by name.
+    const seen = new Set(), foods = [];
+    items.forEach(x => (x.e.food || []).forEach(f => { if (f && f.name && !seen.has(f.name) && foods.length < 6){ seen.add(f.name); foods.push(Object.assign({ from: x.e.title }, f)); } }));
+    if (foods.length) sec.append(eats(foods, "附近美食推薦"));
+    items.forEach(x => sec.append(stub(x.e, x)));
+    list.append(sec);
+  }
+
+  function eats(list, title){
     const box = el("div","eats");
-    box.append(el("span","eats-h","附近吃什麼"));
+    box.append(el("span","eats-h", title || "附近吃什麼"));
     const ul = el("ul");
     list.forEach(f => {
       const li = el("li");
@@ -203,6 +282,7 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
         const a = el("a",null,"介紹 ↗"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; li.append(a);
       }
       if (f.note) li.append(el("span","fnote",f.note));
+      if (f.from) li.append(el("span","from","在「" + f.from + "」附近"));
       ul.append(li);
     });
     box.append(ul);
@@ -211,13 +291,14 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
 
   function key(e){ return (current && current.weekOf || "") + "|" + (e.title || ""); }
 
-  function stub(e){
+  function stub(e, near){
     const s = el("article","stub");
     const d = el("div","date");
     d.append(el("span","d", e.date || "—"));
     if (e.weekday) d.append(el("span","w", e.weekday));
     const b = el("div","body");
     const top = el("div","top");
+    if (near) top.append(el("span","chip dist", "📍 約 " + (near.d < 10 ? near.d.toFixed(1) : Math.round(near.d)) + " 公里" + (near.exact ? "" : "（以" + near.city + "中心估）")));
     if (e.recommended) top.append(el("span","chip rec","推薦"));
     if (e.category) top.append(el("span","chip",e.category));
     if (e.price) top.append(el("span","chip",e.price));
@@ -263,7 +344,7 @@ footer{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:
         return;
       }
       current = await loadIssue(issues[0].id);
-      fillIssues(); render();
+      fillIssues(); render(); locate();
     }catch(e){
       $("#empty").replaceChildren(el("h2",null,"讀不到活動資料"), document.createTextNode("請確認網路連線後重新整理頁面。"));
     }

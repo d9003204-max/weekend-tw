@@ -47,7 +47,9 @@
      "title": "《瓶中船》年度大展",
      "url": "https://www.wowlavie.com/article/260027618",
      "venue": "基隆美術館 2F（仁愛區）",
-     "weekday": "每日（週一休）"
+     "weekday": "每日（週一休）",
+     "lat": 25.1305,
+     "lng": 121.744
     },
     {
      "category": "展覽",
@@ -57,7 +59,9 @@
      "title": "基隆美展成果展",
      "url": "https://klctb.klcg.gov.tw/News_Content.aspx?n=7488&s=18967",
      "venue": "基隆美術館 301 展覽室",
-     "weekday": "週二至日"
+     "weekday": "週二至日",
+     "lat": 25.1305,
+     "lng": 121.744
     },
     {
      "category": "講座",
@@ -66,7 +70,9 @@
      "title": "藝術開港：任將達專題講座（5）",
      "url": "https://kmoa.klcg.gov.tw/News_Content.aspx?n=8475&s=18980",
      "venue": "正濱長老教會（中正區）",
-     "weekday": "日"
+     "weekday": "日",
+     "lat": 25.149,
+     "lng": 121.768
     },
     {
      "category": "導覽",
@@ -75,7 +81,9 @@
      "title": "「流動的港口・世界的基隆」特展定時導覽",
      "url": "https://kmoa.klcg.gov.tw/News_Content.aspx?n=8475&s=18980",
      "venue": "基隆美術館",
-     "weekday": "六"
+     "weekday": "六",
+     "lat": 25.1305,
+     "lng": 121.744
     }
    ],
    "name": "基隆",
@@ -89,7 +97,9 @@
      "title": "公館聖誕季",
      "url": "https://n.yam.com/Article/20261130815758",
      "venue": "自來水園區（中正區）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 25.011,
+     "lng": 121.529
     },
     {
      "category": "市集",
@@ -113,7 +123,9 @@
      "title": "2026 德國聖誕市集・台北場",
      "url": "https://art.ltn.com.tw/article/breakingnews/5662384",
      "venue": "圓山花博公園長廊廣場",
-     "weekday": "五六日"
+     "weekday": "五六日",
+     "lat": 25.07,
+     "lng": 121.52
     },
     {
      "category": "演唱會",
@@ -123,7 +135,9 @@
      "title": "Stray Kids《RUN IT TAIPEI》",
      "url": "https://news.tvbs.com.tw/entertainment/jk-pop/3243512",
      "venue": "臺北大巨蛋",
-     "weekday": "六"
+     "weekday": "六",
+     "lat": 25.043,
+     "lng": 121.56
     },
     {
      "category": "市集",
@@ -133,7 +147,9 @@
      "title": "聖誕愛無限耶誕市集",
      "url": "https://www.myhousing.com.tw/l/l04/311243/",
      "venue": "大安森林公園",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 25.03,
+     "lng": 121.536
     },
     {
      "category": "展覽",
@@ -141,7 +157,9 @@
      "title": "現代藝術百年：莫內到馬諦斯",
      "url": "https://jioujiou.tw/taipei-exhibition/",
      "venue": "富邦美術館（信義區）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 25.039,
+     "lng": 121.555
     }
    ],
    "name": "台北",
@@ -155,7 +173,9 @@
      "title": "2026 德國聖誕市集・新北場",
      "url": "https://art.ltn.com.tw/article/breakingnews/5662384",
      "venue": "新北市民廣場（板橋）",
-     "weekday": "五六日"
+     "weekday": "五六日",
+     "lat": 25.012,
+     "lng": 121.465
     },
     {
      "category": "燈節",
@@ -164,7 +184,9 @@
      "title": "2026 新北歡樂耶誕城",
      "url": "https://n.yam.com/Article/20261130815758",
      "venue": "新北市民廣場、板橋車站周邊等",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 25.012,
+     "lng": 121.465
     },
     {
      "category": "演唱會",
@@ -190,7 +212,9 @@
      "title": "萌幻巨星耶誕演唱會",
      "url": "https://travel.yam.com/article/141739",
      "venue": "新北市民廣場（板橋）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 25.012,
+     "lng": 121.465
     }
    ],
    "name": "新北",
@@ -221,7 +245,9 @@
      "title": "桃園仙草嘉年華 × 佩佩豬",
      "url": "https://supertaste.tvbs.com.tw/travel/362672",
      "venue": "楊梅休閒農業區（楊梅區）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 24.91,
+     "lng": 121.145
     },
     {
      "category": "表演",
@@ -229,7 +255,9 @@
      "title": "FOCASA 馬戲團《馬戲探險家》",
      "url": "https://wekengo.tw/city/taoyuan/weekend",
      "venue": "富岡火車站前（楊梅區）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 24.934,
+     "lng": 121.083
     },
     {
      "category": "親子",
@@ -238,7 +266,9 @@
      "title": "海沐聖誕節：暖暖冬日聖誕小聚",
      "url": "https://wekengo.tw/city/taoyuan/weekend",
      "venue": "桃園展演中心 XPLUS 童藝基地前廣場",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 25.017,
+     "lng": 121.299
     },
     {
      "category": "燈節",
@@ -247,7 +277,9 @@
      "title": "華泰名品城聖誕村",
      "url": "https://happenhere.tw/taoyuan/christmas/",
      "venue": "華泰名品城（中壢區，高鐵桃園站旁）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 25.012,
+     "lng": 121.216
     }
    ],
    "name": "桃園",
@@ -279,7 +311,9 @@
      "title": "2026 新竹 FUN 聖誕（車站、州廳光雕）",
      "url": "https://video.udn.com/news/1333495",
      "venue": "新竹火車站、東門圓環、護城河、新竹州廳",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 24.8016,
+     "lng": 120.9716
     },
     {
      "category": "燈節",
@@ -299,7 +333,9 @@
      "title": "新竹縣聖誕節祈福點燈",
      "url": "https://www.thehubnews.net/archives/690045",
      "venue": "新竹縣政府前廣場（竹北市）",
-     "weekday": "六"
+     "weekday": "六",
+     "lat": 24.827,
+     "lng": 121.013
     },
     {
      "category": "燈節",
@@ -307,7 +343,9 @@
      "title": "巨城聖誕樹點燈",
      "url": "https://cpok.tw/75115",
      "venue": "巨城購物中心 1F 噴水池前廣場（東區）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 24.809,
+     "lng": 120.975
     }
    ],
    "name": "新竹",
@@ -339,7 +377,9 @@
      "title": "2026 苗栗耶誕城",
      "url": "https://www.bo6s.com.tw/news_detail.php?NewsID=118713",
      "venue": "竹南運動公園、苗北藝文中心（竹南鎮）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 24.69,
+     "lng": 120.88
     }
    ],
    "name": "苗栗",
@@ -353,7 +393,9 @@
      "title": "明華園《烏龍天下》",
      "url": "https://wekengo.tw/city/taichung/weekend",
      "venue": "臺中國家歌劇院大劇院（西屯區）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 24.163,
+     "lng": 120.64
     },
     {
      "category": "燈節",
@@ -361,7 +403,9 @@
      "title": "梨山光環境展演",
      "url": "https://www.mrpetter.com/post/taichung-december-2026-events-christmas-nye-guide",
      "venue": "梨山（和平區）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 24.256,
+     "lng": 121.25
     },
     {
      "category": "演唱會",
@@ -385,7 +429,9 @@
      "title": "2026 漂遊者森林音樂祭",
      "url": "https://www.mrmantter.com/post/taichung-december-2026-weekend-events-calendar",
      "venue": "麗寶樂園（后里區）",
-     "weekday": "五六日"
+     "weekday": "五六日",
+     "lat": 24.326,
+     "lng": 120.699
     },
     {
      "category": "演唱會",
@@ -402,7 +448,9 @@
      "title": "大里聖誕市集",
      "url": "https://jstmarket.tw/news/monthly-markets-202612",
      "venue": "大里藝術廣場（大里區）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 24.099,
+     "lng": 120.678
     }
    ],
    "name": "台中",
@@ -433,7 +481,9 @@
      "title": "2027 彰化月影燈季（12/12 點燈）",
      "url": "https://www.chcg.gov.tw/ch2/newsdetail.aspx?bull_id=441579",
      "venue": "八卦山大佛風景區（彰化市）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 24.079,
+     "lng": 120.549
     }
    ],
    "name": "彰化",
@@ -463,7 +513,9 @@
      "title": "2026 南投花卉嘉年華（九九峰主題展區）",
      "url": "https://ezgo.ardswc.gov.tw/zh-tw/event/4570/",
      "venue": "九九峰展區（草屯鎮）等全縣",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 23.99,
+     "lng": 120.74
     },
     {
      "category": "表演",
@@ -471,7 +523,9 @@
      "title": "昇平五洲園《白菊花偷國寶》掌中戲",
      "url": "https://more-news.tw/771399/",
      "venue": "南投縣政府文化局藝文場館",
-     "weekday": "六"
+     "weekday": "六",
+     "lat": 23.912,
+     "lng": 120.681
     }
    ],
    "name": "南投",
@@ -510,7 +564,9 @@
      "title": "Holy High 耶誕市集",
      "url": "https://www.chinatimes.com/realtimenews/20261111000026-260405",
      "venue": "膨鼠森林公園（斗六市）",
-     "weekday": "六"
+     "weekday": "六",
+     "lat": 23.71,
+     "lng": 120.54
     },
     {
      "category": "節慶",
@@ -518,7 +574,9 @@
      "title": "2026 糖都嘉年華｜甜味漫遊季",
      "url": "https://life.tw/article/%E4%B8%89%E6%A2%9D%E7%B3%96%E8%B7%AF-%E4%BA%94%E6%84%9F%E9%AB%94%E9%A9%97-2026%E7%B3%96%E9%83%BD%E5%98%89%E5%B9%B4%E8%8F%AF%E6%89%93%E9%80%A0%E8%99%8E%E5%B0%BE%E6%B7%B1%E5%BA%A6%E6%97%85%E9%81%8A-3243770",
      "venue": "虎尾鎮",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 23.708,
+     "lng": 120.432
     }
    ],
    "name": "雲林",
@@ -542,7 +600,9 @@
      "title": "嘉義粉紅耶誕城",
      "url": "https://n.yam.com/Article/20261201999431",
      "venue": "歐樂沃築夢城堡（嘉義縣大林鎮）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 23.602,
+     "lng": 120.47
     },
     {
      "category": "燈節",
@@ -551,7 +611,9 @@
      "title": "9 米寶可夢耶誕樹",
      "url": "https://news.ltn.com.tw/news/life/breakingnews/5647352",
      "venue": "新光三越嘉義垂楊店 1F 廣場（嘉義市）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 23.474,
+     "lng": 120.45
     }
    ],
    "name": "嘉義",
@@ -566,7 +628,9 @@
      "title": "臺南安平 IP 展出市集",
      "url": "https://www.tainanoutlook.com/calendar/2026-12",
      "venue": "佳里體育公園（佳里區）",
-     "weekday": "六"
+     "weekday": "六",
+     "lat": 23.165,
+     "lng": 120.177
     },
     {
      "category": "燈節",
@@ -598,7 +662,9 @@
      "title": "台南聖誕燈節・河樂展區園遊會與點燈晚會",
      "url": "https://www.twtainan.net/zh-tw/event/activitydetail/7632/",
      "venue": "運河河樂廣場（中西區）",
-     "weekday": "日"
+     "weekday": "日",
+     "lat": 22.997,
+     "lng": 120.196
     },
     {
      "category": "燈節",
@@ -608,7 +674,9 @@
      "title": "台南聖誕燈節・新營點燈晚會",
      "url": "https://www.twtainan.net/zh-tw/event/activitydetail/7632/",
      "venue": "新營文化中心戶外廣場（新營區）",
-     "weekday": "六"
+     "weekday": "六",
+     "lat": 23.306,
+     "lng": 120.316
     },
     {
      "category": "市集",
@@ -627,7 +695,9 @@
      "title": "奇美博物館聖誕週末",
      "url": "https://www.jaichateau.com.tw/news-detail/tainan-christmas-guide/",
      "venue": "奇美博物館（仁德區）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 22.935,
+     "lng": 120.226
     },
     {
      "category": "節慶",
@@ -650,7 +720,9 @@
      "title": "2026 Asia Artist Awards（AAA）",
      "url": "https://khh.tainanoutlook.com/?limit=100",
      "venue": "高雄國家體育場（左營區）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 22.704,
+     "lng": 120.295
     },
     {
      "category": "展覽",
@@ -658,7 +730,9 @@
      "title": "2026 駁二動漫祭",
      "url": "https://reading.udn.com/read/story/124410/9917863",
      "venue": "駁二藝術特區（鹽埕區）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 22.62,
+     "lng": 120.282
     },
     {
      "category": "市集",
@@ -684,7 +758,9 @@
      "title": "高雄聖誕生活節・耶誕小鎮市集",
      "url": "https://smiletaiwan.cw.com.tw/article/9586",
      "venue": "中央公園（前金區）",
-     "weekday": "週五六日"
+     "weekday": "週五六日",
+     "lat": 22.624,
+     "lng": 120.301
     },
     {
      "category": "市集",
@@ -693,7 +769,9 @@
      "title": "衛武營聖誕月市集",
      "url": "https://khh.tainanoutlook.com/?limit=100",
      "venue": "衛武營國家藝術文化中心（鳳山區）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 22.624,
+     "lng": 120.342
     }
    ],
    "name": "高雄",
@@ -723,7 +801,9 @@
      "title": "屏東可可聖誕慶典",
      "url": "https://news.ltn.com.tw/news/Pingtung/breakingnews/5658693",
      "venue": "屏菸1936文化基地（屏東市）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 22.672,
+     "lng": 120.497
     },
     {
      "category": "燈節",
@@ -733,7 +813,9 @@
      "title": "屏東聖誕節燈區",
      "url": "https://www.businessweekly.com.tw/style/blog/3023535",
      "venue": "屏東公園（屏東市）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 22.673,
+     "lng": 120.49
     },
     {
      "category": "節慶",
@@ -741,7 +823,9 @@
      "title": "大鵬灣暖冬派對",
      "url": "https://pthg.tainanoutlook.com/activity",
      "venue": "大鵬灣（東港鎮）",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 22.444,
+     "lng": 120.475
     },
     {
      "category": "表演",
@@ -750,7 +834,9 @@
      "title": "恆春沙龍音樂會：瑞典音樂三次方",
      "url": "https://pthg.tainanoutlook.com/activity",
      "venue": "恆春鎮",
-     "weekday": "日"
+     "weekday": "日",
+     "lat": 22.001,
+     "lng": 120.744
     }
    ],
    "name": "屏東",
@@ -774,7 +860,9 @@
      "title": "冬戀蘭陽溫泉季・開幕溫泉舞序與踩街",
      "url": "https://news.ltn.com.tw/news/life/breakingnews/5647318",
      "venue": "溫泉路、健康路口（礁溪鄉）",
-     "weekday": "日"
+     "weekday": "日",
+     "lat": 24.827,
+     "lng": 121.77
     },
     {
      "category": "表演",
@@ -800,7 +888,9 @@
      "title": "冬戀蘭陽溫泉季・音樂晚會＋美食市集",
      "url": "https://news.ltn.com.tw/news/life/breakingnews/5647318",
      "venue": "五峰旗重劃區（礁溪鄉）",
-     "weekday": "五六日"
+     "weekday": "五六日",
+     "lat": 24.831,
+     "lng": 121.762
     }
    ],
    "name": "宜蘭",
@@ -832,7 +922,9 @@
      "title": "幸福聖誕城・光復鄉點燈暨音樂會市集",
      "url": "https://east.taiwan.net.tw/zh-tw/event/6956",
      "venue": "聖保祿歸化堂前廣場、中華路（光復鄉）",
-     "weekday": "六"
+     "weekday": "六",
+     "lat": 23.668,
+     "lng": 121.423
     },
     {
      "category": "市集",
@@ -842,7 +934,9 @@
      "title": "幸福聖誕城・富里鄉點燈暨音樂會市集",
      "url": "https://east.taiwan.net.tw/zh-tw/event/6956",
      "venue": "站前藝文公園（富里鄉）",
-     "weekday": "日"
+     "weekday": "日",
+     "lat": 23.179,
+     "lng": 121.248
     }
    ],
    "name": "花蓮",
@@ -874,7 +968,9 @@
      "title": "「蘋平安安、幸福滿城」聖誕燈飾",
      "url": "https://www.ettoday.net/news/20261204/3283273.htm",
      "venue": "臺東縣政府廣場（台東市）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 22.756,
+     "lng": 121.15
     },
     {
      "category": "燈節",
@@ -884,7 +980,9 @@
      "title": "客家學堂聖誕燈飾",
      "url": "https://n.yam.com/Article/20261130580164",
      "venue": "台東客家學堂（台東市寶桑路）",
-     "weekday": "每日"
+     "weekday": "每日",
+     "lat": 22.753,
+     "lng": 121.153
     }
    ],
    "name": "台東",
@@ -915,7 +1013,9 @@
      "title": "澎湖家扶歲末送暖親子園遊會",
      "url": "https://jstmarket.tw/news/monthly-markets-202612",
      "venue": "文澳市場東側廣場（馬公市）",
-     "weekday": "日"
+     "weekday": "日",
+     "lat": 23.567,
+     "lng": 119.588
     }
    ],
    "name": "澎湖",
@@ -964,7 +1064,9 @@
      "title": "2026 金沙歡樂聖誕 × 時光繁星假日市集",
      "url": "https://kinmen.travel/zh-tw/event-calendar/2026",
      "venue": "金沙鎮",
-     "weekday": "六日"
+     "weekday": "六日",
+     "lat": 24.49,
+     "lng": 118.412
     },
     {
      "category": "導覽",
