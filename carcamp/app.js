@@ -2,6 +2,16 @@
 /* 車泊地圖 — 開啟即定位，列出附近車泊點。
    資料：data/spots.json（由 data/build.py 從車床天地公開地圖轉出），另合併使用者自建泊點（存於本機）。 */
 
+const VERSION = "1.0.0";
+const RELEASED = "2026-12-05";
+const CHANGELOG = [
+  ["1.0.0", "2026-12-05", ["正式版：版本更新提示、關於與隱私說明、首次使用導覽", "泊點資料每週自動更新", "離線提示、資料載入失敗可重試、地圖圖磚快取上限", "主畫面捷徑：附近特約棧點、附近澡點"]],
+  ["0.4", "2026-12-04", ["合併重複地點，收藏改用固定編號"]],
+  ["0.3", "2026-12-03", ["地區細分到鄉鎮", "顯示開車距離與時間，標示定位狀態"]],
+  ["0.2", "2026-12-03", ["改用車床天地特約地圖與車床總圖資料"]],
+  ["0.1", "2026-12-03", ["初版：定位附近泊點、特約與設施篩選"]],
+];
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ico = (id, cls = "ico") => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
@@ -125,7 +135,12 @@ async function loadData() {
       state.favs = new Set([...state.favs].map(id => alias[id] || id));
       store.set("favs", [...state.favs]);
     }
-  } catch { toast("無法載入泊點資料，請檢查網路"); }
+    return true;
+  } catch { return false; }
+}
+function showLoadError() {
+  $("#list").innerHTML = `<div class="empty">${ico("van")}<div><b>無法載入泊點資料</b><br>請確認網路連線後再試一次。</div><button class="btn pri" id="reload">${ico("gps")}重新載入</button></div>`;
+  $("#reload").onclick = async () => { $("#reload").disabled = true; if (await loadData()) start(); else showLoadError(); };
 }
 
 /* ---------- 定位 ---------- */
@@ -346,8 +361,30 @@ function openSheet(html) {
   lastFocus = document.activeElement;
   $("#sheetBody").innerHTML = html;
   $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); $("#sheet").scrollTop = 0;
-  $("#sheetBody [data-close]")?.addEventListener("click", closeSheet);
+  const c = $("#sheetBody [data-close]");
+  c?.addEventListener("click", closeSheet);
+  setTimeout(() => c?.focus({ preventScroll: true }), 50);
 }
+// 在抽屜頂端往下滑可關閉
+(() => {
+  let y0 = null, dy = 0;
+  const sh = () => $("#sheet");
+  document.addEventListener("touchstart", e => {
+    if (!sh().classList.contains("on") || !sh().contains(e.target) || sh().scrollTop > 0) return;
+    y0 = e.touches[0].clientY; dy = 0;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (y0 == null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0) { sh().style.transition = "none"; sh().style.transform = `translateY(${dy}px)`; }
+  }, { passive: true });
+  document.addEventListener("touchend", () => {
+    if (y0 == null) return;
+    sh().style.transition = ""; sh().style.transform = "";
+    if (dy > 110) closeSheet();
+    y0 = null;
+  });
+})();
 function closeSheet() { $("#scrim").classList.remove("on"); $("#sheet").classList.remove("on"); lastFocus?.focus?.(); }
 const sheetHead = t => `<div class="sh-head"><h2>${t}</h2><button class="iconbtn close" data-close aria-label="關閉">${ico("x")}</button></div>`;
 
@@ -414,7 +451,8 @@ function openDetail(id) {
     toast(fav ? "已取消收藏" : "已加入收藏"); render(); openDetail(s.id);
   };
   b.querySelector("[data-share]").onclick = async () => {
-    const text = `${s.name}（${s.county}・${s.partner ? "車床天地特約" : "一般泊點"}）\n${FEATURES.filter(f => s[f.k]).map(f => f.label).join("、") || "設施未註明"}\nhttps://www.google.com/maps/search/?api=1&query=${dest}`;
+    const link = location.href.split(/[?#]/)[0] + "?spot=" + encodeURIComponent(s.id);
+    const text = `${s.name}（${s.county}${s.town ? s.town : ""}・${s.partner ? "車床天地特約" : "一般泊點"}）\n${FEATURES.filter(f => s[f.k]).map(f => f.label).join("、") || "設施未註明"}\n地圖：https://www.google.com/maps/search/?api=1&query=${dest}\n車泊地圖：${link}`;
     try { if (navigator.share) await navigator.share({ title: s.name, text }); else { await navigator.clipboard.writeText(text); toast("已複製分享內容"); } } catch {}
   };
   b.querySelector("[data-copy]").onclick = async () => { try { await navigator.clipboard.writeText(dest); toast("已複製座標"); } catch { toast(dest); } };
@@ -512,6 +550,7 @@ function openSettings() {
   const src = state.meta.source || {};
   openSheet(`
     ${sheetHead("設定")}
+    <button class="sec rowbtn" id="about"><span><b>關於車泊地圖</b><small>版本 ${VERSION} · 隱私與免責說明 · 更新紀錄</small></span>${ico("chev")}</button>
     <div class="sec"><h4>外觀</h4>
       <select class="sel block" id="theme"><option value="auto">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></div>
     <div class="sec"><h4>資料來源</h4>
@@ -519,13 +558,14 @@ function openSettings() {
       <div class="kv"><span>總圖</span><a href="${esc(src.allMap)}" target="_blank" rel="noopener"><b>車床總圖</b></a></div>
       <div class="kv"><span>官網</span><a href="${esc(src.site)}" target="_blank" rel="noopener"><b>bedincar.tw</b></a></div>
       <div class="kv"><span>社團</span><a href="${esc(src.group)}" target="_blank" rel="noopener"><b>景點、泊點、澡點</b></a></div>
-      <div class="kv"><span>資料版本</span><b>${esc(state.meta.version || "—")} · ${state.spots.length} 筆</b></div>
-      <p class="dim">設施由說明文字自動判讀；特約內容可能已異動，入場前請向棧點確認。</p></div>
+      <div class="kv"><span>資料更新</span><b>${esc(state.meta.version || "—")} · ${state.spots.length} 筆</b></div>
+      <p class="dim">每週自動從車床天地地圖更新。設施由說明文字自動判讀；特約內容可能已異動，入場前請向棧點確認。資料有誤請到<a href="${esc(src.group)}" target="_blank" rel="noopener">車床天地社團</a>回報。</p></div>
     <div class="sec"><h4>備份</h4>
       <p class="dim">自建泊點 ${state.mine.length} 處、收藏 ${state.favs.size} 處。</p>
       <div class="actions"><button class="btn ghost" id="exp">匯出備份</button><button class="btn ghost" id="imp">匯入備份</button></div></div>
     <input type="file" id="file" accept="application/json,.json" hidden>
     <p class="foot">地圖 © OpenStreetMap 貢獻者 · 天氣 Open-Meteo · 開車距離 OSRM</p>`);
+  $("#about").onclick = openAbout;
   $("#theme").value = store.get("theme", "auto");
   $("#theme").onchange = e => { store.set("theme", e.target.value); applyTheme(); };
   $("#imp").onclick = () => $("#file").click();
@@ -548,6 +588,98 @@ function openSettings() {
 function applyTheme() {
   const t = store.get("theme", "auto");
   if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t;
+}
+
+function openAbout() {
+  const src = state.meta.source || {};
+  openSheet(`
+    ${sheetHead("關於車泊地圖")}
+    <div class="about-hero"><img src="icons/icon-192.png" alt="" width="64" height="64"><div><b>車泊地圖</b><span>版本 ${VERSION}（${RELEASED}）</span></div></div>
+    <div class="actions first"><button class="btn ghost" id="shareApp">${ico("share")}分享給朋友</button><button class="btn ghost" id="checkUpd">${ico("gps")}檢查更新</button></div>
+    <div class="sec"><h4>隱私</h4><ul class="plain">
+      <li>不需註冊、沒有帳號，也不蒐集任何個人資料。</li>
+      <li>你的位置只在手機上計算距離；查詢開車距離與天氣時，會把座標傳給 OSRM 與 Open-Meteo 公開服務，不含其他資訊。</li>
+      <li>收藏、自建泊點與設定只存在這支手機的瀏覽器，清除網站資料會一併刪除，建議定期到設定「匯出備份」。</li></ul></div>
+    <div class="sec"><h4>免責聲明</h4><ul class="plain">
+      <li>泊點資料整理自<a href="${esc(src.partnerMap)}" target="_blank" rel="noopener">車床天地</a>公開地圖，著作權屬車床天地與原貢獻者；本 App 非車床天地官方產品。</li>
+      <li>設施、收費、特約內容與是否允許過夜可能隨時異動，請以現場告示與棧點說明為準。</li>
+      <li>開車距離為路線估算，實際請以導航為準。車泊請注意安全並遵守當地規定。</li></ul></div>
+    <div class="sec"><h4>更新紀錄</h4>${CHANGELOG.map(([v, d, items]) => `<div class="log"><b>${v}</b><span>${d}</span><ul>${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}</div>
+    <p class="foot">地圖 © OpenStreetMap 貢獻者 · 天氣 Open-Meteo · 開車距離 OSRM<br>鄉鎮界線 內政部（taiwan-atlas） · 地圖元件 Leaflet</p>`);
+  $("#shareApp").onclick = async () => {
+    const url = location.href.split(/[?#]/)[0];
+    try { if (navigator.share) await navigator.share({ title: "車泊地圖", text: "全台車泊點地圖：定位附近泊點，依車床天地特約、廁所、淋浴篩選", url }); else { await navigator.clipboard.writeText(url); toast("已複製網址"); } } catch {}
+  };
+  $("#checkUpd").onclick = async () => {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (!reg) { toast("目前為最新版本"); return; }
+    await reg.update().catch(() => {});
+    setTimeout(() => { if (!reg.waiting && !reg.installing) toast(navigator.onLine ? "目前為最新版本" : "離線中，無法檢查"); }, 1500);
+  };
+}
+
+function openWelcome() {
+  openSheet(`
+    <div class="welcome">
+      <img src="icons/icon-192.png" alt="" width="72" height="72">
+      <h2>歡迎使用車泊地圖</h2>
+      <p class="dim">整理車床天地特約地圖與車床總圖，共 ${state.spots.length.toLocaleString()} 個地點。</p>
+      <ul class="feat">
+        <li>${ico("gps")}<span><b>開啟就找附近</b>依開車距離列出身邊的泊點與澡點</span></li>
+        <li>${ico("star")}<span><b>特約一眼看出</b>橘色為車床天地特約，附特約內容與電話</span></li>
+        <li>${ico("toilet")}<span><b>設施篩選</b>廁所、水源、淋浴、電源、搭帳、雨棚</span></li>
+        <li>${ico("map")}<span><b>到鄉鎮的地區分類</b>也能用地圖瀏覽、收藏、自建泊點</span></li>
+      </ul>
+      <p class="dim small">下一步會詢問位置權限，請按「允許」。位置只用來計算距離。</p>
+      <button class="btn pri block" id="welcomeGo">${ico("gps")}開始使用</button>
+    </div>`);
+  $("#welcomeGo").onclick = () => { store.set("welcomed", VERSION); closeSheet(); locate(true); };
+}
+
+// 新版本：背景下載完成後提示，按下才切換，避免使用到一半畫面突然重整
+function setupUpdates() {
+  if (!("serviceWorker" in navigator)) return;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    const prompt = w => {
+      if (!navigator.serviceWorker.controller) return;
+      const b = $("#updbar"); b.hidden = false;
+      $("#updGo").onclick = () => { $("#updGo").disabled = true; w.postMessage("SKIP_WAITING"); };
+    };
+    if (reg.waiting) prompt(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      w?.addEventListener("statechange", () => { if (w.state === "installed") prompt(w); });
+    });
+    let last = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - last > 30 * 60000) { last = Date.now(); reg.update().catch(() => {}); }
+    });
+  }).catch(() => {});
+}
+
+function setupOffline() {
+  const upd = () => { $("#offbar").hidden = navigator.onLine; };
+  addEventListener("online", () => { upd(); roadFailKey = ""; render(); });
+  addEventListener("offline", upd);
+  upd();
+}
+
+let errShown = false;
+addEventListener("error", e => {
+  if (errShown || !e.message) return;
+  errShown = true; console.error(e.error || e.message);
+  toast("發生錯誤，若畫面異常請重新開啟 App");
+});
+
+// 網址參數：主畫面捷徑與分享連結（?cat=partner&kind=park、?spot=id）
+function applyParams() {
+  const q = new URLSearchParams(location.search);
+  if (["all", "partner", "general", "fav"].includes(q.get("cat"))) state.cat = q.get("cat");
+  if (KINDS[q.get("kind")]) state.kind = q.get("kind");
+  if (q.has("cat") || q.has("kind")) { state.region = "near"; state.town = ""; }
+  return q.get("spot");
 }
 
 let toastT;
@@ -577,15 +709,26 @@ function initControls() {
   syncControls();
 }
 
-(async function init() {
-  applyTheme();
-  initControls();
-  $("#list").innerHTML = `<div class="empty">${ico("van")}<div>載入泊點資料中…</div></div>`;
-  await loadData();
+let started = false;
+function start() {
+  if (started) return; started = true;
+  const spotId = applyParams();
   const last = store.get("lastPos", null);
   state.pos = last ? { lat: last.lat, lng: last.lng } : { lat: DEFAULT_POS.lat, lng: DEFAULT_POS.lng };
   state.posTime = last?.t || 0;
   syncControls(); render(true);
-  locate(false);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  document.body.classList.add("ready");
+  if (spotId && byId(spotId)) { history.replaceState(null, "", location.pathname); openDetail(spotId); locate(false); }
+  else if (!store.get("welcomed", null)) openWelcome();
+  else locate(false);
+}
+
+(async function init() {
+  applyTheme();
+  initControls();
+  setupOffline();
+  setupUpdates();
+  $("#ver").textContent = "v" + VERSION;
+  if (await loadData()) start();
+  else { document.body.classList.add("ready"); showLoadError(); }
 })();

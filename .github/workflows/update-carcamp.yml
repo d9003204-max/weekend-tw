@@ -1,0 +1,38 @@
+# 每週自動從車床天地的 Google 我的地圖更新車泊地圖資料（carcamp/data/spots.json）
+# 資料沒有變化就不 commit；筆數驟減超過 20% 會中止，避免把資料清空。
+name: 更新車泊資料
+
+on:
+  schedule:
+    - cron: "41 19 * * 3"   # 每週四 03:41（台灣時間）
+  workflow_dispatch:         # 也可在 Actions 頁面手動執行
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-carcamp
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 下載並轉檔
+        run: python3 carcamp/data/build.py
+      - name: 有變化才 commit
+        run: |
+          if git diff --quiet -- carcamp/data/spots.json; then
+            echo "資料沒有變化"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add carcamp/data/spots.json
+          git commit -m "自動更新車泊資料 $(date -u +%F)"
+          git push

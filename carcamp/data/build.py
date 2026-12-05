@@ -315,7 +315,18 @@ if __name__ == "__main__":
         "spots": spots,
         "alias": alias,
     }
-    with open(os.path.join(here, "spots.json"), "w", encoding="utf-8") as f:
+    old = {}
+    if os.path.exists(old_path):
+        try: old = json.load(open(old_path, encoding="utf-8"))
+        except Exception: old = {}
+    # 安全檢查：地圖若暫時異常（筆數驟減）就不覆蓋，避免自動更新把資料清空
+    if old.get("spots") and len(spots) < 0.8 * len(old["spots"]) and os.environ.get("FORCE") != "1":
+        sys.exit(f"新資料只有 {len(spots)} 筆，比原本 {len(old['spots'])} 筆少超過 20%，不更新（確認無誤可設 FORCE=1）")
+    if old.get("spots") == spots:
+        print("泊點資料沒有變化，維持版本", old.get("version"))
+        data["version"] = old.get("version", data["version"])
+        data["alias"] = old.get("alias", alias)
+    with open(old_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     from collections import Counter
     print(len(spots), Counter(s["k"] for s in spots).most_common(), Counter(s["c"] for s in spots).most_common())
