@@ -113,6 +113,12 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}
 .frow .fd{flex:1 0 100%;font-size:.93rem;font-weight:700;color:var(--ink)}
 .eats .act{min-height:2.2rem;padding:0 12px;font-size:.87rem;margin:0}
+.subh{font-family:var(--f-display);font-size:1.2rem;margin:14px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.subh small{font-family:var(--f-body);font-size:.8rem;font-weight:400;color:var(--muted)}
+.livebar{font-size:.87rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+.more{align-self:center;font:inherit;font-size:.93rem;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:999px;min-height:2.4rem;padding:0 18px;cursor:pointer}
+.chip.live{border-color:#1b8a7a;color:#1b8a7a;font-weight:700}
+.mpin.live{background:#1b8a7a}
 .chip.dist{background:var(--ink);color:var(--bg);border-color:transparent;font-weight:700}
 .near-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .locbtn{font:inherit;font-size:.87rem;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
@@ -216,12 +222,99 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     locState = "locating"; render();
     navigator.geolocation.getCurrentPosition(pos => {
       here = { lat: pos.coords.latitude, lng: pos.coords.longitude, t: Date.now() };
-      store.set("here", here); locState = "ok"; render();
+      store.set("here", here); locState = "ok"; liveFood = null; render(); refreshLive();
     }, err => {
       locState = err && err.code === 1 ? "denied" : "failed"; render();
-    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
+      if (here) refreshLive();
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   }
   let saved = new Set(store.get("saved") || []);
+
+  // Live data, fetched on every launch and every 重新定位:
+  //  - events: Ministry of Culture open data (CORS-enabled JSON with venue coordinates), filtered to the next 10 days near you
+  //  - food: OpenStreetMap restaurants around you via the Overpass API
+  const CULTURE_URL = "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=all";
+  const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  const CAT = {"1":"音樂","2":"戲劇","3":"舞蹈","4":"親子","5":"獨立音樂","6":"展覽","7":"講座","8":"電影","11":"綜藝","13":"競賽","14":"徵選","15":"其他","16":"研習","17":"演唱會","19":"研習"};
+  const WD = "日一二三四五六";
+  let culture = null, cultureAt = 0, liveFood = null, liveAt = 0, evState = "idle", foodState = "idle", showAllFood = false, showAllLive = false;
+
+  async function fetchCulture(){
+    if (culture && Date.now() - cultureAt < 30 * 60 * 1000) return culture;
+    const r = await fetch(CULTURE_URL);
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    culture = Array.isArray(data) ? data : []; cultureAt = Date.now();
+    return culture;
+  }
+  const inTW = (a, b) => a > 21 && a < 27 && b > 118 && b < 123;
+  const md = d => (d.getMonth() + 1) + "/" + d.getDate();
+  const hm = d => String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  const parseT = t => { if (!t) return null; const d = new Date(String(t).replace(/-/g,"/")); return isNaN(d) ? null : d; };
+  function liveEvents(){
+    if (!culture || !here) return [];
+    const now = Date.now(), until = now + 10 * 864e5, best = new Map();
+    culture.forEach(ev => (ev.showInfo || []).forEach(sh => {
+      const la = parseFloat(sh.latitude), ln = parseFloat(sh.longitude);
+      if (!inTW(la, ln)) return;
+      const st = parseT(sh.time), en = parseT(sh.endTime) || st;
+      if (!st || en < now || st > until) return;
+      const d = km([here.lat, here.lng], [la, ln]);
+      const k = ev.UID || ev.title, cur = best.get(k);
+      if (!cur) best.set(k, { ev, sh, st, en, d, la, ln, n: 1 });
+      else { cur.n++; if (d < cur.d - 0.05 || (Math.abs(d - cur.d) <= 0.05 && st < cur.st)) Object.assign(cur, { sh, st, en, d, la, ln }); }
+    }));
+    let all = [...best.values()].sort((a,b) => a.d - b.d);
+    const close = all.filter(x => x.d <= 25);
+    all = (close.length >= 5 ? close : all.filter(x => x.d <= 60)).slice(0, 40);
+    return all.map(x => {
+      const long = x.en - x.st > 36 * 3600e3, started = x.st < now;
+      const url = [x.ev.sourceWebPromote, x.ev.webSales].find(u => typeof u === "string" && u.startsWith("https://"));
+      return { live: true, title: x.ev.title, lat: x.la, lng: x.ln,
+        date: long ? (started ? "即日" : md(x.st)) + "–" + md(x.en) : md(x.st),
+        weekday: long ? "" : WD[x.st.getDay()] + (x.n > 1 ? "（共 " + x.n + " 場）" : ""),
+        time: long ? "" : hm(x.st) + (x.sh.endTime ? "–" + hm(x.en) : ""),
+        venue: [x.sh.locationName, x.sh.location].filter(Boolean).join(" · "),
+        category: CAT[x.ev.category] || "藝文", price: x.sh.price ? (/^\d/.test(x.sh.price) ? "票價 " + x.sh.price : x.sh.price) : "", url };
+    });
+  }
+
+  const KIND = { restaurant:"餐廳", fast_food:"小吃", cafe:"咖啡", ice_cream:"冰品", food_court:"美食街" };
+  const CUIS = { chinese:"中式", taiwanese:"台式", japanese:"日式", korean:"韓式", noodle:"麵食", ramen:"拉麵", sushi:"壽司", hot_pot:"火鍋",
+    barbecue:"燒烤", dumpling:"水餃", breakfast:"早餐", coffee_shop:"咖啡", bubble_tea:"手搖飲", tea:"茶飲", dessert:"甜點", vegetarian:"素食",
+    seafood:"海鮮", beef_noodle:"牛肉麵", rice:"飯食", italian:"義式", american:"美式", thai:"泰式", vietnamese:"越式", pizza:"披薩", burger:"漢堡", bakery:"烘焙" };
+  const DAYS = { Mo:"一", Tu:"二", We:"三", Th:"四", Fr:"五", Sa:"六", Su:"日", PH:"國定假日", off:"休" };
+  async function fetchFood(){
+    const q = "[out:json][timeout:20];nwr(around:2000," + here.lat.toFixed(5) + "," + here.lng.toFixed(5) + ')["amenity"~"^(restaurant|fast_food|cafe|ice_cream|food_court)$"]["name"];out center tags 120;';
+    let lastErr;
+    for (const ep of OVERPASS){
+      try{
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+        const r = await fetch(ep + "?data=" + encodeURIComponent(q), { signal: ctl.signal });
+        clearTimeout(tm);
+        if (!r.ok) throw new Error(r.status);
+        const j = await r.json();
+        return (j.elements || []).map(el0 => {
+          const t = el0.tags || {}, la = el0.lat != null ? el0.lat : el0.center && el0.center.lat, ln = el0.lon != null ? el0.lon : el0.center && el0.center.lon;
+          if (la == null || ln == null) return null;
+          const cu = String(t.cuisine || "").split(";").map(c => CUIS[c.trim()]).filter(Boolean).slice(0, 2);
+          const hours = t.opening_hours ? "營業：" + t.opening_hours.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, m => DAYS[m]) : "";
+          return { name: t["name:zh"] || t.name, kind: cu[0] || KIND[t.amenity] || "餐廳", lat: la, lng: ln, chain: !!(t.brand || t["brand:wikidata"]),
+            note: [cu.length > 1 ? cu.join("、") : "", t["addr:street"] ? (t["addr:street"] + (t["addr:housenumber"] ? t["addr:housenumber"] + "號" : "")) : "", hours].filter(Boolean).join(" · "),
+            d: km([here.lat, here.lng], [la, ln]) };
+        }).filter(Boolean)
+          // Local shops first; chains only after them.
+          .sort((a,b) => (a.d + (a.chain ? 0.6 : 0)) - (b.d + (b.chain ? 0.6 : 0))).slice(0, 30);
+      }catch(e){ lastErr = e; }
+    }
+    throw lastErr || new Error("overpass");
+  }
+  function refreshLive(){
+    if (!here) return;
+    evState = "loading"; foodState = "loading"; showAllFood = false; showAllLive = false; render();
+    fetchCulture().then(() => { evState = "ok"; }).catch(() => { evState = "err"; }).finally(() => { liveAt = Date.now(); render(); });
+    fetchFood().then(list => { liveFood = list; foodState = "ok"; }).catch(() => { foodState = "err"; }).finally(() => { liveAt = Date.now(); render(); });
+  }
 
   function render(){
     const iss = current;
@@ -250,7 +343,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     const tabs = $("#tabs"); tabs.replaceChildren(); tabs.hidden = false;
     names.forEach(n => {
       const b = el("button","tab",n); b.type = "button"; b.setAttribute("aria-pressed", String(n === city));
-      let count = n === "附近" ? (here ? nearby().length : "📍")
+      let count = n === "附近" ? (here ? nearby().length + liveEvents().length : "📍")
                 : n === "全部" ? cities.reduce((a,c)=>a+(c.events||[]).length,0)
                 : n === "已收藏" ? cities.reduce((a,c)=>a+(c.events||[]).filter(e=>saved.has(key(e))).length,0)
                 : ((cities.find(c=>c.name===n)||{}).events||[]).length;
@@ -293,7 +386,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     });
     return leaflet;
   }
-  function drawMap(box, items){
+  function drawMap(box, items, foods){
     loadLeaflet().then(L => {
       if (!box.isConnected) return;
       if (map) { map.remove(); map = null; }
@@ -305,7 +398,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
         .addTo(map).bindPopup("<b>你在這裡</b>");
       items.forEach(x => {
         if (!x.exact) return;
-        const icon = L.divIcon({ className: "", html: '<div class="mpin' + (x.e.recommended ? " rec" : "") + '"><span>' + x.n + "</span></div>", iconSize: [26,26], iconAnchor: [13,26], popupAnchor: [0,-24] });
+        const icon = L.divIcon({ className: "", html: '<div class="mpin' + (x.e.live ? " live" : x.e.recommended ? " rec" : "") + '"><span>' + x.n + "</span></div>", iconSize: [26,26], iconAnchor: [13,26], popupAnchor: [0,-24] });
         const pop = document.createElement("div");
         pop.append(el("b", null, x.e.title || ""), el("span", null, [x.e.date, distText(x.d)].filter(Boolean).join(" · ")), document.createElement("br"));
         const go = el("button", null, "看活動卡 ↓"); go.type = "button";
@@ -314,7 +407,16 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
         L.marker([x.e.lat, x.e.lng], { icon }).addTo(map).bindPopup(pop);
         pts.push([x.e.lat, x.e.lng]);
       });
-      if (pts.length > 1) map.fitBounds(pts, { padding: [28, 28], maxZoom: 14 }); else map.setView(pts[0], 12);
+      (foods || []).forEach(f => {
+        const pop = document.createElement("div");
+        pop.append(el("b", null, f.name), el("span", null, f.kind + " · " + distText(f.d)), document.createElement("br"));
+        const a = el("a", null, "🧭 導航"); a.href = navUrl(f.name, [f.lat, f.lng]); a.target = "_blank"; a.rel = "noopener"; pop.append(a);
+        L.circleMarker([f.lat, f.lng], { radius: 7, color: "#fff", weight: 2, fillColor: "#2e9e4f", fillOpacity: 1 }).addTo(map).bindPopup(pop);
+      });
+      // Frame you and the closest things, so one far-away event does not zoom the map out to the whole island.
+      const near = pts.slice(1).map(p => [p, km(pts[0], p)]).sort((a,b) => a[1] - b[1]).slice(0, 8).map(x => x[0]);
+      (foods || []).slice(0, 6).forEach(f => near.push([f.lat, f.lng]));
+      if (near.length) map.fitBounds([pts[0], ...near], { padding: [28, 28], maxZoom: 15 }); else map.setView(pts[0], 14);
     }).catch(() => { box.replaceChildren(el("div","note","地圖載入失敗，請確認網路後按「重新定位」。")); });
   }
   const AM = "https://maps.apple.com/?";
@@ -346,20 +448,41 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       if (locState === "locating") sec.append(el("div","note","正在取得你的位置，第一次使用時請按「允許」。"));
       list.append(sec); return;
     }
+    const bar = el("div","livebar");
+    const st = (s, ok, what) => s === "loading" ? "⏳ 正在搜尋附近" + what + "…" : s === "err" ? "⚠️ " + what + "暫時查不到" : s === "ok" ? "✓ " + what + ok : "";
     const items = nearby();
-    if (!items.length){ sec.append(el("div","note","本期沒有活動資料。")); list.append(sec); return; }
-    if (items[0].d > 50) sec.append(el("div","note","50 公里內沒有整理到活動，下面是離你最近的幾個。"));
-    // Food picks from the nearby events, nearest first, de-duplicated by name.
+    const lives = liveEvents().map(e => ({ e, city: "", exact: true, d: km([here.lat, here.lng], [e.lat, e.lng]) }));
+    [st(evState, "已更新", "藝文活動"), st(foodState, "已更新", "餐廳"), liveAt ? "更新於 " + hm(new Date(liveAt)) : ""].filter(Boolean).forEach(t => bar.append(el("span", null, t)));
+    sec.append(bar);
+    if (items.length && items[0].d > 50) sec.append(el("div","note","50 公里內沒有小編整理的活動，下面先列離你最近的幾個。"));
+    // Curated food from this week's nearby events, nearest first, de-duplicated by name.
     const seen = new Set(), foods = [];
-    items.forEach(x => (x.e.food || []).forEach(f => { if (f && f.name && !seen.has(f.name) && foods.length < 6){ seen.add(f.name); foods.push(Object.assign({ from: x.e.title, _pos: evPos(x.e), _city: x.city }, f)); } }));
-    items.forEach((x, i) => { x.n = i + 1; });
-    const mapBox = el("div","map"); mapBox.setAttribute("role","region"); mapBox.setAttribute("aria-label","附近活動地圖");
+    items.filter(x => x.d <= 30).forEach(x => (x.e.food || []).forEach(f => { if (f && f.name && !seen.has(f.name) && foods.length < 6){ seen.add(f.name); foods.push(Object.assign({ from: x.e.title, _pos: evPos(x.e), _city: x.city }, f)); } }));
+    const liveShown = showAllLive ? lives : lives.slice(0, 8);
+    [...items, ...liveShown].forEach((x, i) => { x.n = i + 1; });
+    const rest = liveFood || [], restShown = showAllFood ? rest : rest.slice(0, 6);
+
+    const mapBox = el("div","map"); mapBox.setAttribute("role","region"); mapBox.setAttribute("aria-label","附近活動與餐廳地圖");
     sec.append(mapBox);
     const unplaced = items.filter(x => !x.exact).length;
-    sec.append(el("span","map-note","藍點是你的位置，數字對應下方活動卡；點標記可看活動。" + (unplaced ? "有 " + unplaced + " 個活動場地分散或不確定，沒有標在地圖上。" : "")));
-    drawMap(mapBox, items);
-    if (foods.length) sec.append(eats(foods, "附近美食推薦"));
-    items.forEach(x => sec.append(stub(x.e, x, x.city)));
+    sec.append(el("span","map-note","藍點是你，橘色是小編精選、綠松色是即時藝文活動（數字對應下方卡片），綠點是餐廳。" + (unplaced ? "有 " + unplaced + " 個活動場地分散，沒有標在地圖上。" : "")));
+    drawMap(mapBox, [...items, ...liveShown], restShown);
+
+    const sh = (t, sub) => { const h = el("h4","subh",t); if (sub) h.append(el("small",null,sub)); return h; };
+    sec.append(sh("附近美食"));
+    if (foods.length) sec.append(eats(foods, "小編推薦（本週活動附近）"));
+    if (rest.length){
+      sec.append(eats(restShown, "你身邊的餐廳 · 即時（2 公里內，OpenStreetMap）"));
+      if (rest.length > restShown.length){ const m = el("button","more","再顯示 " + (rest.length - restShown.length) + " 家"); m.type = "button"; m.onclick = () => { showAllFood = true; render(); }; sec.append(m); }
+    } else if (foodState === "ok") sec.append(el("div","note","2 公里內的地圖資料沒有餐廳名稱。"));
+    else if (foodState === "err") sec.append(el("div","note","即時餐廳資料暫時連不上，稍後按「重新定位」再試。"));
+
+    if (items.length){ sec.append(sh("本週小編精選", "依距離")); items.forEach(x => sec.append(stub(x.e, x, x.city))); }
+    if (lives.length){
+      sec.append(sh("附近藝文活動 · 即時", "文化部資料，未來 10 天"));
+      liveShown.forEach(x => sec.append(stub(x.e, x, "")));
+      if (lives.length > liveShown.length){ const m = el("button","more","再顯示 " + (lives.length - liveShown.length) + " 個活動"); m.type = "button"; m.onclick = () => { showAllLive = true; render(); }; sec.append(m); }
+    } else if (evState === "ok") sec.append(el("div","note","附近 60 公里內，文化部資料未來 10 天沒有活動。"));
     list.append(sec);
   }
 
@@ -400,6 +523,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       s.id = "near-" + near.n;
       top.append(el("span","chip dist", (near.exact ? near.n + " · " : "") + "📍 " + distText(near.d) + (near.exact ? "" : "（以" + near.city + "中心估）")));
     }
+    if (e.live) top.append(el("span","chip live","即時"));
     if (e.recommended) top.append(el("span","chip rec","推薦"));
     if (e.category) top.append(el("span","chip",e.category));
     if (e.price) top.append(el("span","chip",e.price));
