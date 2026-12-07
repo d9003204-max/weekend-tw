@@ -2,9 +2,10 @@
  * 資料：OpenStreetMap（Overpass API，全球可用）＋ 交通部 TDX 即時剩餘車位（台灣各縣市，選用）
  * 純前端、無後端；個人資料（收藏、停車位置、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const RELEASED = "2026-12-07";
 const CHANGELOG = [
+  ["1.1.0", "2026-12-07", "改為沉穩的炭黑配色；標頭新增「Aa」字體大小（小／中／大）；沒有即時車位的停車場改為灰色並標示「無即時資料」；未具名停車場標示清楚"],
   ["1.0.0", "2026-12-07", "第一版：定位、附近停車場依距離排序、即時剩餘車位（TDX）、篩選、地圖、目的地搜尋、我的車（位置／照片／計時）、收藏"],
 ];
 
@@ -218,8 +219,8 @@ function osmItem(e) {
   const street = t["addr:street"] || "";
   const generic = !name;
   if (!name) {
-    const base = kind === "charge" ? "充電站" : kind === "moto" ? "機車停車區" : (PTYPE[ptype] ? `${PTYPE[ptype]}停車${/路邊/.test(PTYPE[ptype]) ? "格" : "場"}` : "停車場");
-    name = access === "customers" && t.operator ? `${t.operator} 顧客停車場` : t.operator && kind !== "car" ? `${t.operator} ${base}` : base + (street ? `（${street}）` : "");
+    const base = kind === "charge" ? "充電站" : kind === "moto" ? "機車停車區" : (PTYPE[ptype] ? `${PTYPE[ptype]}停車${/路邊/.test(PTYPE[ptype]) ? "格" : "場"}` : "停車場") + "（未具名）";
+    name = access === "customers" && t.operator ? `${t.operator} 顧客停車場` : t.operator && kind !== "car" ? `${t.operator} ${base}` : (street ? base.replace("（未具名）", `（${street}）`) : base);
   }
   const fee = t.fee === "no" ? false : /^(yes|interval)/.test(t.fee || "") ? true : null;
   const addr = [t["addr:city"], t["addr:district"], street, t["addr:housenumber"] ? t["addr:housenumber"] + (/^\d+$/.test(t["addr:housenumber"]) ? "號" : "") : ""].filter(Boolean).join("");
@@ -533,7 +534,7 @@ function availBox(x) {
   if (x.kind === "charge") return `<div class="avail p"><div class="n">⚡</div><div class="u">充電站</div></div>`;
   if (a) return `<div class="avail ${availCls(a)}"><div class="n">${a.n === 0 ? "滿" : a.n}</div><div class="u">${a.n === 0 ? "客滿" : "剩餘車位"}</div></div>`;
   const cap = state.veh === "moto" ? x.capMoto ?? x.cap : x.cap;
-  return `<div class="avail p"><div class="n">P</div><div class="u">${cap ? `${cap} 格` : PTYPE[x.ptype] || (x.kind === "moto" ? "機車" : "停車")}</div></div>`;
+  return `<div class="avail p" title="這個停車場沒有提供即時剩餘車位"><div class="n">P</div><div class="u">${cap ? `共 ${cap} 格<br>` : ""}無即時資料</div></div>`;
 }
 function tagsOf(x, full) {
   const t = [];
@@ -597,7 +598,7 @@ function renderList() {
     const max = 40 + state.more;
     v.innerHTML = notes.join("") + list.slice(0, max).map(cardHTML).join("") +
       (list.length > max ? `<button class="btn block" id="more">顯示更多（還有 ${list.length - max} 個）</button>` : "") +
-      `<p class="dim" style="text-align:center;margin:14px 0 4px">資料：OpenStreetMap 貢獻者${state.all.some(x => x.src === "tdx") ? "、交通部 TDX" : ""}<br>實際收費與車位以現場為準</p>`;
+      `<p class="dim" style="text-align:center;margin:14px 0 4px">綠／橘／紅數字＝即時剩餘車位；灰色 <b>P</b>＝該停車場沒有提供即時車位<br>資料：OpenStreetMap 貢獻者${state.all.some(x => x.src === "tdx") ? "、交通部 TDX" : ""}<br>實際收費與車位以現場為準</p>`;
   }
   $("#nHelp") && ($("#nHelp").onclick = openLocHelp);
   $("#nRetry") && ($("#nRetry").onclick = () => load());
@@ -726,6 +727,7 @@ function closeSheet(fromPop) {
   if (sh.hidden) return;
   sh.classList.remove("on"); sc.classList.remove("on");
   setTimeout(() => { sh.hidden = sc.hidden = true; sh.innerHTML = ""; }, 220);
+  if (state.sel) { state.sel = null; highlightCard(); }
   if (!fromPop && history.state?.sheet) history.back();
 }
 window.addEventListener("popstate", () => closeSheet(true));
@@ -772,7 +774,7 @@ function initMap() {
 function pinIcon(x, sel) {
   const a = availOf(x), cls = availCls(a);
   const closed = isOpen(x.hours) === false;
-  const bg = closed ? "var(--na)" : { ok: "#16a34a", warn: "#d97706", bad: "#dc2626", p: "#1d4fd0" }[cls];
+  const bg = closed ? "var(--na)" : { ok: "#2e7d55", warn: "#b0721a", bad: "#b9473b", p: "#4a4e57" }[cls];
   const label = x.kind === "charge" ? "⚡" : a ? (a.n === 0 ? "滿" : a.n > 999 ? "999" : a.n) : "P";
   const s = sel ? 42 : 34;
   return L.divIcon({ className: "", html: `<div class="mpin${sel ? " sel" : ""}" style="background:${bg}"><span>${label}</span></div>`, iconSize: [s, s], iconAnchor: [s / 2, Math.round(s * 1.2)] });
@@ -784,7 +786,7 @@ function renderMap(quiet) {
   layer.clearLayers();
   const c = state.center || center();
   if (rangeCircle) rangeCircle.remove();
-  rangeCircle = L.circle([c.lat, c.lng], { radius: state.radius, color: "#2b6cf0", weight: 1.5, fillOpacity: .04, dashArray: "5 6", interactive: false }).addTo(map);
+  rangeCircle = L.circle([c.lat, c.lng], { radius: state.radius, color: "#4f6479", weight: 1.5, fillOpacity: .04, dashArray: "5 6", interactive: false }).addTo(map);
   const list = state.shown.slice(0, 250);
   for (const x of list) {
     const sel = state.sel === x.id;
@@ -1104,6 +1106,13 @@ function renderMore() {
     osmCache.clear(); tdx.parks = {}; tdx.avail = {}; toast("已清除快取（收藏與停車位置保留）"); load();
   };
 }
+function openFontSize() {
+  openSheet(`<div class="shead"><h2>字體大小</h2><button class="x" data-close aria-label="關閉">${ico("x")}</button></div>
+    <div class="btns" style="grid-template-columns:repeat(3,1fr)">${[["s", "小", 14], ["m", "中", 16], ["l", "大", 19]].map(([v, n, px]) =>
+      `<button class="btn ${settings.fs === v ? "pri" : ""}" data-fs="${v}" style="height:auto;padding:14px 6px;flex-direction:column;gap:4px"><span style="font-size:${Math.round(px * 1.4)}px;line-height:1">Aa</span><span style="font-size:${px}px">${n}</span></button>`).join("")}</div>
+    <p class="dim" style="margin:12px 2px 0">也可以在「設定」裡調整。</p>`);
+  $$("#sheet [data-fs]").forEach(b => b.onclick = () => { settings.fs = b.dataset.fs; saveSettings(); applyLook(); openFontSize(); if (state.tab === "More") renderMore(); });
+}
 function saveSettings() { store.set("settings", settings); }
 function applyLook() {
   const r = document.documentElement;
@@ -1111,7 +1120,7 @@ function applyLook() {
   if (settings.fs === "m") delete r.dataset.fs; else r.dataset.fs = settings.fs;
   store.set("theme", settings.theme); store.set("fs", settings.fs);
   const dark = settings.theme === "dark" || (settings.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#172554" : "#1d4fd0";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#16171a" : "#1c1e23";
 }
 
 /* ---------- 分頁與控制項 ---------- */
@@ -1159,6 +1168,7 @@ function init() {
   } else renderList();
 
   $$("#tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.t));
+  $("#fsBtn").onclick = openFontSize;
   $("#relocate").onclick = () => { if (state.dest) clearDest(); locate(true); };
   $("#locBtn").onclick = () => {
     if (state.locErr) return openLocHelp();
