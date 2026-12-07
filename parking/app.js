@@ -2,9 +2,10 @@
  * 資料：OpenStreetMap（Overpass API，全球可用）＋ 交通部 TDX 即時剩餘車位（台灣各縣市，選用）
  * 純前端、無後端；個人資料（收藏、停車位置、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const RELEASED = "2026-12-07";
 const CHANGELOG = [
+  ["1.2.0", "2026-12-07", "改為清爽的薄荷綠淺色配色、文字對比更清楚；新圖示；調整字體大小時版面不會跑掉（大字體在小螢幕上卡片自動改為上下排列）"],
   ["1.1.0", "2026-12-07", "改為沉穩的炭黑配色；標頭新增「Aa」字體大小（小／中／大）；沒有即時車位的停車場改為灰色並標示「無即時資料」；未具名停車場標示清楚"],
   ["1.0.0", "2026-12-07", "第一版：定位、附近停車場依距離排序、即時剩餘車位（TDX）、篩選、地圖、目的地搜尋、我的車（位置／照片／計時）、收藏"],
 ];
@@ -774,7 +775,7 @@ function initMap() {
 function pinIcon(x, sel) {
   const a = availOf(x), cls = availCls(a);
   const closed = isOpen(x.hours) === false;
-  const bg = closed ? "var(--na)" : { ok: "#2e7d55", warn: "#b0721a", bad: "#b9473b", p: "#4a4e57" }[cls];
+  const bg = closed ? "var(--na)" : { ok: "#23824f", warn: "#c27a12", bad: "#c03f33", p: "#5f7d79" }[cls];
   const label = x.kind === "charge" ? "⚡" : a ? (a.n === 0 ? "滿" : a.n > 999 ? "999" : a.n) : "P";
   const s = sel ? 42 : 34;
   return L.divIcon({ className: "", html: `<div class="mpin${sel ? " sel" : ""}" style="background:${bg}"><span>${label}</span></div>`, iconSize: [s, s], iconAnchor: [s / 2, Math.round(s * 1.2)] });
@@ -786,7 +787,7 @@ function renderMap(quiet) {
   layer.clearLayers();
   const c = state.center || center();
   if (rangeCircle) rangeCircle.remove();
-  rangeCircle = L.circle([c.lat, c.lng], { radius: state.radius, color: "#4f6479", weight: 1.5, fillOpacity: .04, dashArray: "5 6", interactive: false }).addTo(map);
+  rangeCircle = L.circle([c.lat, c.lng], { radius: state.radius, color: "#23877b", weight: 1.5, fillOpacity: .05, dashArray: "5 6", interactive: false }).addTo(map);
   const list = state.shown.slice(0, 250);
   for (const x of list) {
     const sel = state.sel === x.id;
@@ -1120,7 +1121,7 @@ function applyLook() {
   if (settings.fs === "m") delete r.dataset.fs; else r.dataset.fs = settings.fs;
   store.set("theme", settings.theme); store.set("fs", settings.fs);
   const dark = settings.theme === "dark" || (settings.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#16171a" : "#1c1e23";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#16302c" : "#e4f4ee";
 }
 
 /* ---------- 分頁與控制項 ---------- */
