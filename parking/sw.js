@@ -3,12 +3,12 @@
 // - 地圖圖磚：快取優先，最多保留 TILE_MAX 張
 // - 停車場資料、即時車位：不經過快取，一律即時查詢
 // - 新版本：先下載好，等使用者按「立即更新」才切換（頁面送 SKIP_WAITING）
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 const CACHE = "parking-" + VERSION;
 const TILES = "parking-tiles";
 const TILE_MAX = 500;
 const SHELL = ["./", "index.html", `app.js?v=${VERSION}`, "manifest.webmanifest",
-  "icons/icon-180.png", "icons/icon-192.png", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css"];
+  "icons/icon-180-v2.png", "icons/icon-192-v2.png", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); });
 self.addEventListener("activate", e => {
