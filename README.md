@@ -7,6 +7,8 @@
 - `data/index.json`：期數清單（新的在前或任意順序，頁面會依 `weekOf` 排序）
 - `data/issues/YYYY-MM-DD.json`：每一期的活動資料
 - `manifest.webmanifest`、`sw.js`、`icons/`：PWA 設定與離線快取
+- `carcamp/`：車泊地圖（獨立 PWA）
+- `parking/`：找車位（附近停車場、即時剩餘車位、記住停車位置；獨立 PWA，說明見 `parking/README.md`）
 
 ## 每期資料格式
 ```json
