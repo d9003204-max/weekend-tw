@@ -41,6 +41,19 @@ eq("2025-9-16 時德", d1.goods.some(b => b.name === "時德"), true);
 eq("2025-12-15 值神", d2.tianshen.name, "司命");
 ["月破", "災煞", "天火", "厭對", "血忌"].forEach(n => eq("2025-12-15 " + n, d2.bads.some(b => b.name === n), true));
 
+// 《協紀辨方書》宜忌表：每個月柱 × 日柱都查得到，且 2026-12-07 與網路萬年曆一致（乙卯日、沖雞、煞西）
+const X = require("../xieji.js");
+let miss = 0;
+for (let m = 0; m < 60; m++) for (let d = 0; d < 60; d++) if (!X.DAY[d].some(e => e[0].includes(m))) miss++;
+eq("宜忌表缺漏組合數", miss, 0);
+eq("時辰宜忌表筆數", Object.keys(X.TIME).length, 720);
+const t7 = A.day(2026, 12, 7);
+eq("2026-12-07 日柱", t7.gz.day, "乙卯");
+eq("2026-12-07 沖煞", `沖${t7.chong.animal}煞${t7.chong.sha}`, "沖雞煞西");
+eq("2026-12-07 宜", t7.yi.map(x => x.name).join("、"), "祭祀、修飾垣牆");
+eq("2026-12-07 餘事勿取", t7.yuShi, true);
+eq("2026-12-07 忌諸事不宜", t7.jiAll, true);
+
 console.log(`通過 ${pass} 項，失敗 ${fail.length} 項`);
 fail.forEach(f => console.log("  ✗ " + f));
 process.exit(fail.length ? 1 : 0);

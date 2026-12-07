@@ -114,7 +114,7 @@ main{padding:.9rem 0 calc(5.6rem + var(--safe-b))}
 .seal.l2{font-size:1.75rem}
 .lv-大吉{color:var(--lv-dj)} .lv-吉{color:var(--lv-j)} .lv-平{color:var(--lv-p)} .lv-小凶{color:var(--lv-xx)} .lv-凶,.lv-大凶{color:var(--lv-x)}
 .bg-大吉{background:var(--lv-dj)} .bg-吉{background:var(--lv-j)} .bg-平{background:var(--lv-p)} .bg-小凶{background:var(--lv-xx)} .bg-凶,.bg-大凶{background:var(--lv-x)}
-.vinfo{flex:1;min-width:min(100%,13rem)}
+.vinfo{flex:1;min-width:min(100%,10.5rem)}
 .score{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.05rem}
 .meter{flex:1;height:.55rem;border-radius:99px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
 .meter i{display:block;height:100%;border-radius:99px}
@@ -138,6 +138,8 @@ main{padding:.9rem 0 calc(5.6rem + var(--safe-b))}
 .yi .chip{background:var(--yi-soft);color:var(--yi)}
 .ji .chip{background:var(--ji-soft);color:var(--ji)}
 .chip:active{transform:scale(.96)}
+.chip.note{background:transparent!important;border:1px dashed currentColor;font-weight:700}
+.tag small{font-size:.75em;opacity:.8}
 .chip.none{background:transparent!important;color:var(--muted)!important;font-weight:600;padding-left:0}
 .hint{font-size:.82rem;color:var(--muted);margin:.6rem 0 0}
 
@@ -313,7 +315,8 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:.5rem 0 1rem
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></div>
 
-<script src="engine.js?v=1.0.0"></script>
-<script src="app.js?v=1.0.0"></script>
+<script src="xieji.js?v=1.1.0"></script>
+<script src="engine.js?v=1.1.0"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

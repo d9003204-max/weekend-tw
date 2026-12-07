@@ -2,9 +2,9 @@
 // - 全部推算在手機上完成，不需網路；App 外殼快取後可離線使用
 // - 網路優先（拿到新版就更新快取），離線時讀快取
 // - 新版本：先下載好，等使用者按「立即更新」才切換（頁面送 SKIP_WAITING）
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const CACHE = "almanac-" + VERSION;
-const SHELL = ["./", "index.html", `engine.js?v=${VERSION}`, `app.js?v=${VERSION}`, "manifest.webmanifest",
+const SHELL = ["./", "index.html", `xieji.js?v=${VERSION}`, `engine.js?v=${VERSION}`, `app.js?v=${VERSION}`, "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/favicon-32.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); });

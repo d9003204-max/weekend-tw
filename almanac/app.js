@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const A = window.Almanac;
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const store = {
@@ -10,8 +10,8 @@
     set(k, v) { try { localStorage.setItem("alm_" + k, JSON.stringify(v)); } catch (e) { } }
   };
   const FS = [["1", "小"], ["2", "標準"], ["3", "大"], ["4", "特大"], ["5", "超大"]];
-  const PICK_ACTS = ["嫁娶", "納采", "入宅", "移徙", "安床", "開市", "立券", "交易", "納財", "動土", "修造", "上樑", "出行", "上任", "入學", "求醫", "祈福", "求嗣", "開光", "裁衣", "栽種", "安葬", "破土", "啟攢"];
-  const KEY_ACTS = ["嫁娶", "納采", "開市", "立券", "交易", "入宅", "移徙", "動土", "修造", "上樑", "出行", "上任", "安床", "安葬", "破土", "求醫", "祭祀", "祈福", "入學", "納財"];
+  const PICK_ACTS = Object.keys(A.PICK_ALIAS);
+  const KEY_ACTS = ["嫁娶", "納采", "訂盟", "開市", "立券交易", "交易", "入宅", "移徙", "動土", "修造", "上樑", "出行", "赴任", "安床", "安葬", "破土", "求醫", "治病", "祭祀", "祈福", "入學", "納財"];
   const DIRS = { 正北: 0, 東北: 45, 正東: 90, 東南: 135, 正南: 180, 西南: 225, 正西: 270, 西北: 315 };
   const POS_COLORS = { 喜神: "#d2483d", 財神: "#c98a1a", 福神: "#3a8f63", 陽貴: "#3f6fb5", 陰貴: "#8a5cb8" };
   const POS_DESC = { 喜神: "主喜慶，嫁娶、出行、開業宜面向或往此方。", 財神: "主財運，求財、談生意、開市宜往此方。", 福神: "主福氣，祈福、求平安宜往此方。", 陽貴: "白天的貴人方位，求助、拜訪宜往此方。", 陰貴: "夜間的貴人方位。" };
@@ -29,6 +29,7 @@
     openHour: null
   };
   // 網址參數：?d=2026-12-07&tab=hours
+  if (!A.PICK_ALIAS[state.pick.act]) state.pick.act = "嫁娶";
   const qs = new URLSearchParams(location.search);
   if (qs.get("d")) { const m = qs.get("d").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); if (m) state.dn = A.jdn(+m[1], +m[2], +m[3]); }
   if (["day", "hours", "cal", "pick"].includes(qs.get("tab"))) state.tab = qs.get("tab");
@@ -73,18 +74,20 @@
   const zName = z => z == null ? "" : A.SX[z];
   const lvSeal = lv => `<div class="seal lv-${lv} ${lv.length > 1 ? "l2" : ""}">${lv}</div>`;
   function summary(d) {
-    if (d.allBad) {
-      const why = d.jianchu.name === "破" ? "日值月破" : d.bads.find(b => b.name === "四離") ? "逢四離日" : "逢四絕日";
-      return `${why}，諸事不宜，宜靜守、祭祀、整理家務。`;
-    }
     const yi = KEY_ACTS.filter(a => d.yi.some(x => x.name === a)).slice(0, 5);
     const ji = KEY_ACTS.filter(a => d.ji.some(x => x.name === a)).slice(0, 4);
     let s = `${d.tianshen.huang ? "黃道吉日" : "黑道日"}，${d.jianchu.name}日。`;
-    const strong = d.bads.filter(b => !b.suppressed && ["歲破", "四廢", "受死", "楊公忌", "往亡", "月忌"].includes(b.name)).map(b => b.name);
-    if (strong.length) s += `逢${strong.join("、")}，大事宜慎。`;
-    if (yi.length) s += `宜${yi.join("、")}`;
-    if (ji.length) s += `${yi.length ? "；" : ""}忌${ji.join("、")}`;
-    return s + "。";
+    const folk = d.bads.filter(b => b.folk && ["歲破", "受死", "楊公忌", "月忌", "四離", "四絕"].includes(b.name)).map(b => b.name);
+    if (d.allBad) return s + "通書載本日諸事不宜，宜靜守、整理家務。" + (folk.length ? `另逢${folk.join("、")}。` : "");
+    if (d.jiAll) s += `僅宜${d.yi.slice(0, 4).map(x => x.name).join("、")}，其餘諸事不宜。`;
+    else {
+      if (yi.length) s += `宜${yi.join("、")}`;
+      if (ji.length) s += `${yi.length ? "；" : ""}忌${ji.join("、")}`;
+      if (yi.length || ji.length) s += "。";
+      if (d.yuShi) s += "餘事勿取。";
+    }
+    if (folk.length) s += `逢民間忌日（${folk.join("、")}），大事宜慎。`;
+    return s;
   }
   function personal(d) {
     if (state.zodiac == null) return `<div class="alert warn"><span>🔔</span><span>到「設定」選擇你的生肖，即可提示當天、時辰是否沖犯你。</span></div>`;
@@ -94,9 +97,14 @@
     if (rel === "六合" || rel === "三合") return `<div class="alert good"><span>✨</span><span>今日與你（屬${me}）${rel}，貴人相助、諸事較順。</span></div>`;
     return `<div class="alert warn" style="font-weight:600"><span>🙂</span><span>今日不沖你（屬${me}），可依宜忌安排。</span></div>`;
   }
-  function chips(list, kind) {
-    if (!list.length) return `<span class="chip none">${kind === "yi" ? "諸事不宜" : "無特別禁忌"}</span>`;
-    return list.map(x => `<button class="chip" data-act="${esc(x.name)}" data-kind="${kind}">${esc(x.name)}</button>`).join("");
+  function chips(d, kind) {
+    const list = kind === "yi" ? d.yi : d.ji;
+    const note = t => `<span class="chip note" data-note="${t}">${t}</span>`;
+    let h = list.map(x => `<button class="chip" data-act="${esc(x.name)}" data-kind="${kind}">${esc(x.name)}</button>`).join("");
+    if (kind === "yi" && d.allBad) h = note("諸事不宜");
+    if (kind === "yi" && d.yuShi) h += note("餘事勿取");
+    if (kind === "ji" && d.jiAll) h = note("諸事不宜") + h;
+    return h || `<span class="chip none">${kind === "yi" ? "無" : "無特別禁忌"}</span>`;
   }
   function compass(pos) {
     const R = 80, cx = 100, cy = 100;
@@ -171,10 +179,10 @@
     </div>
 
     <div class="grid2">
-      <div class="card"><div class="yj yi"><div class="yj-mark">宜</div><div class="chips">${chips(d.yi, "yi")}</div></div></div>
-      <div class="card"><div class="yj ji"><div class="yj-mark">忌</div><div class="chips">${chips(d.ji, "ji")}</div></div></div>
+      <div class="card"><div class="yj yi"><div class="yj-mark">宜</div><div class="chips">${chips(d, "yi")}</div></div></div>
+      <div class="card"><div class="yj ji"><div class="yj-mark">忌</div><div class="chips">${chips(d, "ji")}</div></div></div>
     </div>
-    <p class="hint" style="margin:.4rem .2rem .9rem">點一下項目可看白話解釋與推算依據。</p>
+    <p class="hint" style="margin:.4rem .2rem .9rem">宜忌依《協紀辨方書》（${d.gz.month}月・${d.gz.day}日）。點一下項目可看白話解釋。</p>
 
     <div class="card">
       <h2>沖煞</h2>
@@ -215,7 +223,7 @@
 
     <div class="grid2">
       <div class="card"><h2>吉神宜趨</h2><div class="chips">${d.goods.length ? d.goods.map(g => `<button class="tag good" data-god="${esc(g.name)}">${esc(g.name)}</button>`).join("") : '<span class="muted">今日無主要吉神</span>'}</div></div>
-      <div class="card"><h2>凶煞宜忌</h2><div class="chips">${d.bads.length ? d.bads.map(g => `<button class="tag bad" data-god="${esc(g.name)}" ${g.suppressed ? 'style="opacity:.6"' : ""}>${esc(g.name)}${g.suppressed ? "（已制）" : ""}</button>`).join("") : '<span class="muted">今日無主要凶煞</span>'}</div></div>
+      <div class="card"><h2>凶煞宜忌</h2><div class="chips">${d.bads.length ? d.bads.map(g => `<button class="tag bad" data-god="${esc(g.name)}" ${g.suppressed ? 'style="opacity:.6"' : ""}>${esc(g.name)}${g.folk ? "<small>・民間</small>" : ""}${g.suppressed ? "（已制）" : ""}</button>`).join("") : '<span class="muted">今日無主要凶煞</span>'}</div></div>
     </div>
 
     <div class="card" style="margin-top:.9rem">
@@ -367,16 +375,12 @@
     const d = dOf(state.dn);
     const item = (kind === "yi" ? d.yi : d.ji).find(x => x.name === name);
     if (!item) return;
-    const whyDesc = item.why.map(w => {
-      if (/日$/.test(w) && A.JIANCHU_DESC[w[0]]) return `<li><b>${w}</b>：${A.JIANCHU_DESC[w[0]]}</li>`;
-      const g = d.goods.find(x => x.name === w) || d.bads.find(x => x.name === w);
-      if (g) return `<li><b>${w}</b>：${g.desc}</li>`;
-      if (w === "彭祖百忌") return `<li><b>彭祖百忌</b>：${d.pengzu.join("；")}</li>`;
-      return `<li><b>${w}</b></li>`;
-    }).join("");
+    const whyDesc = `<li>《協紀辨方書》月日宜忌表：<b>${d.gz.month}月・${d.gz.day}日</b>${kind === "yi" ? "宜" : "忌"}${esc(name)}</li>
+      <li><b>${d.jianchu.name}日</b>：${d.jianchu.desc}</li>
+      <li><b>${d.tianshen.name}${d.tianshen.huang ? "黃道" : "黑道"}</b>：${d.tianshen.desc}</li>`;
     openSheet(`<h3><span class="yj-mark" style="width:2.2rem;height:2.2rem;font-size:1.15rem;display:inline-grid;place-items:center;border-radius:50%;color:#fff;background:var(--${kind})">${kind === "yi" ? "宜" : "忌"}</span>${esc(name)}${closeBtn}</h3>
       <p style="font-size:1.1rem">${esc(item.desc)}</p>
-      <div class="sec"><b>推算依據</b><ul style="margin:0;padding-left:1.2rem">${whyDesc}</ul></div>
+      <div class="sec"><b>依據</b><ul style="margin:0;padding-left:1.2rem">${whyDesc}</ul></div>
       <div class="sec muted small">今日${kind === "yi" ? "適合" : "不宜"}${esc(name)}。重要事項另可參考「時辰」分頁挑選黃道吉時。</div>`);
   }
   function godSheet(name) {
@@ -385,6 +389,7 @@
     if (!g) return;
     const isGood = d.goods.includes(g);
     openSheet(`<h3><span class="tag ${isGood ? "good" : "bad"}" style="font-size:1rem">${isGood ? "吉神" : "凶煞"}</span>${esc(name)}${closeBtn}</h3><p style="font-size:1.08rem">${esc(g.desc)}</p>
+      <p class="muted small">${g.folk ? "此為台灣民間通書常見忌日，不在《協紀辨方書》月日表內，宜忌未因此更動，僅供參考並計入評分。" : "出自《協紀辨方書》每日神煞。"}</p>
       ${g.suppressed ? `<p class="muted">今日有天德、月德等德神照臨，此煞被制化，影響減輕。</p>` : ""}`);
   }
   function posSheet(k) {
@@ -442,7 +447,8 @@
       <div class="sec"><b>推算說明</b>
         <p class="small muted">・節氣、朔日以天文演算法計算（台灣時間），農曆依「冬至在十一月、無中氣置閏」規則排定。<br>
         ・年柱以立春換年、月柱以節氣換月、時辰採子初換日（23:00 起屬次日）。<br>
-        ・宜忌以《協紀辨方書》十二建星為本，參酌天德、月德、天赦、天喜、三合六合等吉神，與月破、歲破、四離四絕、受死、楊公忌、月忌等凶煞增減，並套用彭祖百忌。<br>
+        ・宜忌、時辰宜忌與吉神凶煞依《協紀辨方書》月日表（多數萬年曆、黃曆 App 採用的通用版本）；楊公忌、月忌、三娘煞、受死、歲破、四離四絕為台灣民間通書另載，另行標示。<br>
+        ・吉凶分數綜合值神黃黑道、十二建星、二十八宿與吉神凶煞，為本 App 的參考評分。<br>
         ・各家通書流派不一，宜忌細節可能略有差異；婚嫁、動土、安葬等大事，建議再請教專業擇日老師配合八字擇吉。</p>
         <p class="small muted">版本 ${VERSION}</p></div>`);
     $("#setFs").onclick = e => { const b = e.target.closest("button"); if (!b) return; state.fs = b.dataset.fs; store.set("fs", state.fs); applyFs(); $("#setFs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
