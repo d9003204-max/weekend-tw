@@ -2,9 +2,10 @@
  * 資料：OpenStreetMap（Overpass API，全球可用）＋ 交通部 TDX 即時剩餘車位（台灣各縣市，選用）
  * 純前端、無後端；個人資料（收藏、停車位置、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 const RELEASED = "2026-12-07";
 const CHANGELOG = [
+  ["1.2.1", "2026-12-07", "圖示檔案改名，讓 iPhone 與瀏覽器一定會抓到新圖示"],
   ["1.2.0", "2026-12-07", "改為清爽的薄荷綠淺色配色、文字對比更清楚；新圖示；調整字體大小時版面不會跑掉（大字體在小螢幕上卡片自動改為上下排列）"],
   ["1.1.0", "2026-12-07", "改為沉穩的炭黑配色；標頭新增「Aa」字體大小（小／中／大）；沒有即時車位的停車場改為灰色並標示「無即時資料」；未具名停車場標示清楚"],
   ["1.0.0", "2026-12-07", "第一版：定位、附近停車場依距離排序、即時剩餘車位（TDX）、篩選、地圖、目的地搜尋、我的車（位置／照片／計時）、收藏"],
@@ -1011,7 +1012,7 @@ async function notify(title, body) {
   try { navigator.vibrate?.([200, 100, 200]); } catch {}
   toast(`${title}：${body}`, 6000);
   if ("Notification" in window && Notification.permission === "granted") {
-    try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) reg.showNotification(title, { body, icon: "icons/icon-192.png", tag: "meter" }); else new Notification(title, { body }); } catch {}
+    try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) reg.showNotification(title, { body, icon: "icons/icon-192-v2.png", tag: "meter" }); else new Notification(title, { body }); } catch {}
   }
 }
 setInterval(() => {
