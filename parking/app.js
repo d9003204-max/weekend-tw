@@ -2,9 +2,10 @@
  * 資料：OpenStreetMap（Overpass API，全球可用）＋ 交通部 TDX 即時剩餘車位（台灣各縣市，選用）
  * 純前端、無後端；個人資料（收藏、停車位置、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.2.1";
+const VERSION = "1.3.0";
 const RELEASED = "2026-12-07";
 const CHANGELOG = [
+  ["1.3.0", "2026-12-07", "開啟 App 自動定位，每次開啟最多只要求一次定位（重新定位、記錄停車都沿用）；手機設定為每次詢問時，提示如何改成「允許」；設定頁新增定位狀態"],
   ["1.2.1", "2026-12-07", "圖示檔案改名，讓 iPhone 與瀏覽器一定會抓到新圖示"],
   ["1.2.0", "2026-12-07", "改為清爽的薄荷綠淺色配色、文字對比更清楚；新圖示；調整字體大小時版面不會跑掉（大字體在小螢幕上卡片自動改為上下排列）"],
   ["1.1.0", "2026-12-07", "改為沉穩的炭黑配色；標頭新增「Aa」字體大小（小／中／大）；沒有即時車位的停車場改為灰色並標示「無即時資料」；未具名停車場標示清楚"],
@@ -113,14 +114,55 @@ function gotPos(p, manual) {
   if (state.tab === "Car") renderCar();
   if (manual) toast("已更新目前位置");
 }
-function locate(manual) {
+let lastFix = null, lastFixAt = 0, fixWaiters = [], manualPending = false;
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const GEO_OPT = { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 };
+function startWatch() {
+  if (watchId != null) return;
+  watchId = navigator.geolocation.watchPosition(p => {
+    lastFix = p; lastFixAt = Date.now();
+    const w = fixWaiters; fixWaiters = [];
+    if (w.length) w.forEach(f => f(p));
+    else { gotPos(p, manualPending); manualPending = false; }
+  }, err => {
+    if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; manualPending = false; locFail("denied"); return; }
+    if (!state.posReal) locFail("timeout");
+  }, GEO_OPT);
+}
+function nextFix(ms) {
+  return new Promise(res => {
+    const f = p => { clearTimeout(t); res(p); };
+    const t = setTimeout(() => { fixWaiters = fixWaiters.filter(x => x !== f); res(null); }, ms);
+    fixWaiters.push(f);
+  });
+}
+// 取得目前位置：優先用剛收到的定位，避免再呼叫一次定位（iPhone 每呼叫一次都可能再問一次）
+async function freshFix(maxAge, wait) {
+  if (lastFix && Date.now() - lastFixAt < maxAge) return lastFix;
+  if (watchId != null) { const p = await nextFix(wait); if (p) return p; }
+  return new Promise(res => navigator.geolocation.getCurrentPosition(q => { lastFix = q; lastFixAt = Date.now(); res(q); }, () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }));
+}
+async function locate(manual) {
   $("#loc").className = "loc wait";
   if (!state.posReal) $("#locAddr").textContent = "定位中…";
   if (!("geolocation" in navigator)) return locFail("unsupported");
-  navigator.geolocation.getCurrentPosition(p => {
-    gotPos(p, manual);
-    if (watchId == null) watchId = navigator.geolocation.watchPosition(q => gotPos(q, false), () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
-  }, err => locFail(err.code === 1 ? "denied" : "timeout"), { enableHighAccuracy: true, timeout: 15000, maximumAge: manual ? 0 : 20000 });
+  if (watchId == null) { manualPending = manual; startWatch(); return; }
+  if (!manual) return;
+  const p = await freshFix(8000, 6000);
+  if (p) gotPos(p, true); else locFail("timeout");
+}
+// 查詢權限狀態（不會跳出詢問）：已允許就直接定位；每次都會詢問的 iPhone，提示改成「允許」
+async function checkPerm() {
+  try {
+    const st = await navigator.permissions.query({ name: "geolocation" });
+    state.perm = st.state;
+    if (st.state === "prompt") store.set("askCount", store.get("askCount", 0) + 1);
+    st.onchange = () => {
+      state.perm = st.state;
+      if (st.state === "granted" && !state.posReal) locate(true);
+      if (state.tab === "More") renderMore();
+    };
+  } catch { state.perm = "unknown"; if (IS_IOS) store.set("askCount", store.get("askCount", 0) + 1); }
 }
 function locFail(code) {
   if (state.posReal) { $("#loc").className = "loc"; toast("無法更新位置，沿用剛才的位置"); return; }
@@ -582,6 +624,8 @@ function renderList() {
   const notes = [];
   if (state.locErr === "denied" && !state.dest) notes.push(`<div class="note warn">${ico("info")}<div>未取得定位，距離以${state.posTime ? "上次位置" : DEFAULT_POS.name}計算。<br>也可以在上方搜尋地點。</div><button class="btn sm" id="nHelp">開啟定位</button></div>`);
   else if (state.posReal && state.acc > 500 && !state.dest) notes.push(`<div class="note">${ico("info")}<div>定位精準度較差（±${fmtDist(state.acc)}），距離可能有誤差。到戶外或開啟 Wi‑Fi 會更準。</div></div>`);
+  if (state.posReal && !state.dest && state.perm !== "granted" && store.get("askCount", 0) >= 2 && !store.get("hideAskTip", false))
+    notes.push(`<div class="note">${ico("gps")}<div><b>每次打開都要按「允許」？</b><br>設定一次，之後開啟就自動定位。</div><div style="display:flex;flex-direction:column;gap:6px;margin-left:auto"><button class="btn sm pri" id="nAsk">怎麼設定</button><button class="btn sm" id="nAskX">不再顯示</button></div></div>`);
   if (state.err) notes.push(`<div class="note warn">${ico("info")}<div>${esc(state.err)}</div><button class="btn sm" id="nRetry">重試</button></div>`);
   if (state.autoExpanded) notes.push(`<div class="note">${ico("info")}<div>原本範圍內停車場太少，已自動擴大到 ${fmtDist(state.radius)}。</div></div>`);
   if ((tdx.status === "nokey" || (tdx.status === "err" && !tdxKeys())) && inTaiwan(center()) && !store.get("hideTdxTip", false) && state.veh === "car")
@@ -602,7 +646,9 @@ function renderList() {
       (list.length > max ? `<button class="btn block" id="more">顯示更多（還有 ${list.length - max} 個）</button>` : "") +
       `<p class="dim" style="text-align:center;margin:14px 0 4px">綠／橘／紅數字＝即時剩餘車位；灰色 <b>P</b>＝該停車場沒有提供即時車位<br>資料：OpenStreetMap 貢獻者${state.all.some(x => x.src === "tdx") ? "、交通部 TDX" : ""}<br>實際收費與車位以現場為準</p>`;
   }
-  $("#nHelp") && ($("#nHelp").onclick = openLocHelp);
+  $("#nHelp") && ($("#nHelp").onclick = () => openLocHelp());
+  $("#nAsk") && ($("#nAsk").onclick = () => openLocHelp(true));
+  $("#nAskX") && ($("#nAskX").onclick = () => { store.set("hideAskTip", true); renderList(); });
   $("#nRetry") && ($("#nRetry").onclick = () => load());
   $("#nTdx") && ($("#nTdx").onclick = () => { switchTab("More"); setTimeout(() => $("#tdxSec")?.scrollIntoView({ behavior: "smooth" }), 50); });
   $("#eClear") && ($("#eClear").onclick = () => { state.filters.clear(); syncControls(); saveFilters(); render(); });
@@ -742,17 +788,23 @@ window.addEventListener("popstate", () => closeSheet(true));
   sh.addEventListener("touchend", e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; sh.style.transform = ""; if (dy > 110) closeSheet(); y0 = null; });
 })();
 
-function openLocHelp() {
+function openLocHelp(always) {
   openSheet(`
-    <div class="shead"><h2>開啟定位</h2><button class="x" data-close aria-label="關閉">${ico("x")}</button></div>
-    <div class="sec tips"><p class="dim" style="margin-top:0">iPhone 拒絕過一次後不會再詢問，請依序檢查：</p><ol>
-      <li><b>定位服務</b>：設定 → 隱私權與安全性 → 定位服務 → 開啟；往下點「Safari 網站」→ 選「使用 App 期間」，並開啟「精確位置」。</li>
-      <li><b>這個網站</b>：Safari 網址列左側「大小」選單 →「網站設定」→ 位置 →「允許」。</li>
-      <li>回到這裡按「重新定位」。已加入主畫面的話，請先完全關閉 App 再打開。</li>
+    <div class="shead"><h2>${always ? "開啟時自動定位，不再詢問" : "開啟定位"}</h2><button class="x" data-close aria-label="關閉">${ico("x")}</button></div>
+    <p class="dim" style="margin:0 2px 10px">是否每次詢問位置是由手機決定的，網頁本身無法關掉。照下面設定一次，之後打開 App 就會直接定位。</p>
+    <div class="sec tips"><h4>iPhone（Safari、加到主畫面的 App）</h4><ol>
+      <li><b>Safari 位置改成「允許」</b>：設定 → App → Safari → 位置 → 選「<b>允許</b>」。<br><span class="dim">（iOS 17 以前：設定 → Safari → 位置）預設是「詢問」，所以才會每次都問。</span></li>
+      <li><b>定位服務</b>：設定 → 隱私權與安全性 → 定位服務 → 開啟；往下點「Safari 網站」→ 選「<b>使用 App 期間</b>」，並開啟「精確位置」。</li>
+      <li><b>只想允許這個網站</b>：用 Safari 打開本網站 → 網址列左側「ᴀA」→「網站設定」→ 位置 →「<b>允許</b>」。</li>
+      <li>完全關閉 App（從下往上滑、把 App 往上滑掉）再打開。</li>
     </ol></div>
-    <div class="sec"><h4>Android（Chrome）</h4><div class="dim">網址列左側圖示 → 權限 → 位置 → 允許，並確認手機的「定位」已開啟。</div></div>
-    <div class="sec"><h4>不想開定位？</h4><div class="dim">在上方搜尋框輸入地址或地標，一樣可以找附近停車場；也可以在地圖上長按任一點。</div></div>
-    <button class="btn pri block" id="helpRetry">${ico("gps")}重新定位</button>`);
+    <div class="sec tips"><h4>Android（Chrome）</h4><ol>
+      <li>詢問時選「<b>使用應用程式時</b>」或「允許」，不要選「僅限這一次」。</li>
+      <li>已經選錯：網址列左側圖示 → 權限 → 位置 →「允許」；並確認手機的「定位」已開啟。</li>
+    </ol></div>
+    <p class="dim" style="margin:0 2px 12px">少數 iOS 版本基於隱私仍可能偶爾再問一次，這是 iPhone 的限制。App 每次打開最多只會要求一次定位，重新定位、記錄停車都會沿用。</p>
+    ${always ? "" : `<div class="sec"><h4>不想開定位？</h4><div class="dim">在上方搜尋框輸入地址或地標，一樣可以找附近停車場；也可以在地圖上長按任一點。</div></div>`}
+    <button class="btn pri block" id="helpRetry">${ico("gps")}${always ? "設定好了，重新定位" : "重新定位"}</button>`);
   $("#helpRetry").onclick = () => { closeSheet(); locate(true); };
 }
 
@@ -896,10 +948,13 @@ function parkHere(lot) {
     switchTab("Car");
   };
   if (lot) return save(lot.lat, lot.lng, 0);
-  toast("取得目前位置中…");
-  navigator.geolocation?.getCurrentPosition(p => save(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
-    () => { if (state.pos && state.posReal) save(state.pos.lat, state.pos.lng, state.acc); else toast("無法定位，請開啟定位後再試"); },
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  if (!("geolocation" in navigator)) return toast("此裝置不支援定位");
+  if (!(lastFix && Date.now() - lastFixAt < 20000 && lastFix.coords.accuracy <= 100)) toast("取得目前位置中…");
+  freshFix(20000, 8000).then(p => {
+    if (p) save(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+    else if (state.pos && state.posReal) save(state.pos.lat, state.pos.lng, state.acc);
+    else toast("無法定位，請開啟定位後再試");
+  });
 }
 function renderCar() {
   const v = $("#vCar");
@@ -1055,6 +1110,11 @@ function renderMore() {
       <div class="switch"><span>外觀</span><div class="seg" id="sTheme">${[["auto", "自動"], ["light", "淺色"], ["dark", "深色"]].map(([a, b]) => `<button data-v="${a}" class="${settings.theme === a ? "on" : ""}">${b}</button>`).join("")}</div></div>
       <div class="switch"><span>字體大小</span><div class="seg" id="sFs">${[["s", "小"], ["m", "中"], ["l", "大"]].map(([a, b]) => `<button data-v="${a}" class="${settings.fs === a ? "on" : ""}">${b}</button>`).join("")}</div></div>
     </div>
+    <div class="sec"><h4>定位</h4>
+      <div class="switch"><span>定位權限</span><b>${{ granted: "已允許", prompt: "每次詢問", denied: "已拒絕" }[state.perm] || (state.posReal ? "已取得位置" : "未取得")}</b></div>
+      <p class="dim" style="margin:8px 0 10px">開啟 App 時會自動定位；設定成「允許」後就不會每次詢問。</p>
+      <button class="btn block" id="sLoc">${ico("gps")}設定成開啟時自動定位</button>
+    </div>
     <div class="sec"><h4>搜尋</h4>
       <div class="switch"><span>預設範圍</span><select id="sRadius" style="border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 8px">${RADII.map(r => `<option value="${r}" ${settings.radius === r ? "selected" : ""}>${fmtDist(r)}</option>`).join("")}</select></div>
       <div class="switch"><span>導航 App</span><div class="seg" id="sNav">${[["google", "Google"], ["apple", "Apple"], ["waze", "Waze"]].map(([a, b]) => `<button data-v="${a}" class="${settings.nav === a ? "on" : ""}">${b}</button>`).join("")}</div></div>
@@ -1083,6 +1143,7 @@ function renderMore() {
     </div>`;
   const seg = (id, key, after) => $$(`#${id} button`).forEach(b => b.onclick = () => { settings[key] = b.dataset.v; saveSettings(); after?.(); renderMore(); });
   seg("sTheme", "theme", applyLook); seg("sFs", "fs", applyLook); seg("sNav", "nav");
+  $("#sLoc").onclick = () => openLocHelp(true);
   $("#sRadius").onchange = e => { settings.radius = +e.target.value; saveSettings(); setRadius(settings.radius); };
   $("#sDrive").onchange = e => { settings.drive = e.target.checked; saveSettings(); if (settings.drive) driveTimes(); render(true); };
   $("#sPriv").onchange = e => { settings.showPrivate = e.target.checked; saveSettings(); render(true); };
@@ -1229,7 +1290,7 @@ function init() {
   if (at && at.length === 2 && at.every(Number.isFinite)) setDest({ lat: at[0], lng: at[1], name: sp.get("n") || "分享的位置" });
   const tab = { map: "Map", car: "Car", fav: "Fav", more: "More" }[sp.get("tab")];
   if (tab) switchTab(tab);
-  locate(false);
+  checkPerm().then(() => { if (state.perm === "denied") locFail("denied"); else locate(false); });
   if (sp.get("park") === "1") setTimeout(() => { if (!store.get("car", null)) parkHere(null); else switchTab("Car"); }, 600);
   registerSW();
 }
