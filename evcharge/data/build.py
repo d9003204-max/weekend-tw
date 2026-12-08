@@ -255,14 +255,18 @@ def main():
             prev = json.load(open(out, encoding="utf-8")).get("n", 0)
         except Exception:
             prev = 0
-    items = [x for x in (slim(e) for e in build_osm()) if x]
-    items.sort(key=lambda x: x["i"])
-    if prev and len(items) < prev * 0.8:
-        raise SystemExit(f"筆數從 {prev} 驟減到 {len(items)}，可能是查詢不完整，不更新")
-    write(out, {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(items),
-               "license": "Open Database License (ODbL) 1.0 — https://opendatacommons.org/licenses/odbl/1-0/",
-               "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright", "elements": items})
-    print(f"OSM：{len(items)} 站", flush=True)
+    # OSM 失敗或筆數驟減時沿用上次的檔案，繼續整理 TDX（兩者互不影響）
+    try:
+        items = [x for x in (slim(e) for e in build_osm()) if x]
+        items.sort(key=lambda x: x["i"])
+        if prev and len(items) < prev * 0.8:
+            raise RuntimeError(f"筆數從 {prev} 驟減到 {len(items)}，可能是查詢不完整")
+        write(out, {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(items),
+                   "license": "Open Database License (ODbL) 1.0 — https://opendatacommons.org/licenses/odbl/1-0/",
+                   "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright", "elements": items})
+        print(f"OSM：{len(items)} 站", flush=True)
+    except (Exception, SystemExit) as e:
+        print(f"OSM 本次不更新，沿用上次的資料：{e}", flush=True)
 
     tok = None
     try:
