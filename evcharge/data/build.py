@@ -1,7 +1,8 @@
 """整理全台電動車充電站，產生 App 內建資料（每週由 GitHub Actions 執行）。
 
 輸出：
-  evcharge/data/osm.json           OpenStreetMap 全台充電站（不需金鑰）
+  evcharge/data/osm.json           OpenStreetMap 全台充電站（不需金鑰）；此檔為 OSM 衍生資料庫，
+                                   依 ODbL 1.0 授權釋出（© OpenStreetMap contributors）
   evcharge/data/tdx/{縣市}.json     交通部 TDX 充電站與充電槍清單（需設定 TDX_CLIENT_ID／TDX_CLIENT_SECRET，未設定就略過）
 
 App 讀這些檔案就能列出附近充電站，不必每次即時查詢 Overpass（常塞車逾時）；
@@ -167,7 +168,9 @@ def main():
     items.sort(key=lambda x: x["i"])
     if prev and len(items) < prev * 0.8:
         raise SystemExit(f"筆數從 {prev} 驟減到 {len(items)}，可能是查詢不完整，不更新")
-    write(out, {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(items), "elements": items})
+    write(out, {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(items),
+               "license": "Open Database License (ODbL) 1.0 — https://opendatacommons.org/licenses/odbl/1-0/",
+               "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright", "elements": items})
     print(f"OSM：{len(items)} 站", flush=True)
 
     tok = None

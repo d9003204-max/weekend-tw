@@ -785,7 +785,7 @@ function renderList() {
     const max = 40 + state.more;
     v.innerHTML = notes.join("") + list.slice(0, max).map(cardHTML).join("") +
       (list.length > max ? `<button class="btn block" data-act="more">顯示更多（還有 ${list.length - max} 個）</button>` : "") +
-      `<p class="dim" style="text-align:center;margin:14px 0 4px">綠色數字＝現在可用的充電槍；藍色＝最大功率（該站沒有即時資料）<br><span class="conn dc">快充 DC</span> <span class="conn ac">慢充 AC</span> 外框＝適合我的車<br>資料：交通部 TDX、OpenStreetMap 貢獻者 · 實際狀況以現場為準</p>`;
+      `<p class="dim" style="text-align:center;margin:14px 0 4px">綠色數字＝現在可用的充電槍；藍色＝最大功率（該站沒有即時資料）<br><span class="conn dc">快充 DC</span> <span class="conn ac">慢充 AC</span> 外框＝適合我的車<br>資料：交通部 TDX、© OpenStreetMap contributors · 實際狀況以現場為準</p>`;
   }
   bindCards(v);
   bindActs(v);
@@ -963,7 +963,7 @@ let layer = null, meMarker = null, destMarker = null, routeLine = null, mapMoved
 function initMap() {
   if (map) return;
   map = L.map("map", { zoomControl: false, attributionControl: true }).setView([center().lat, center().lng], 15);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
   layer = L.layerGroup().addTo(map);
   map.on("moveend", () => {
     if (state.mapRoute) return;
@@ -1388,8 +1388,8 @@ function renderMore() {
     </ul></div>
 
     <div class="sec"><h3>資料來源與隱私</h3><div class="dim">
-      充電站與即時狀態：交通部 TDX 運輸資料流通服務（政府資料開放授權）、© OpenStreetMap 貢獻者（ODbL）、Open Charge Map（選用，CC BY 4.0）。營運公司依站名、品牌與營運商連結辨識，可能有誤。地址搜尋：Nominatim、Photon；路線：OSRM；地圖：Leaflet。<br>
-      沒有帳號與追蹤；查詢時會把大概位置送到上述服務。我的車、收藏、充電紀錄、金鑰只存在您的手機裡。<br>費率與狀態可能有延遲，請以現場為準。</div>
+      充電站與即時狀態：交通部 TDX 運輸資料流通服務（政府資料開放授權）、© OpenStreetMap contributors（ODbL，<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">授權說明</a>）、Open Charge Map（選用，CC BY 4.0）。營運公司依站名、品牌與營運商連結辨識，可能有誤。地址搜尋：Nominatim、Photon；路線：OSRM；地圖：Leaflet。<br>
+      沒有帳號與追蹤；查詢時會把大概位置送到上述服務。我的車、收藏、充電紀錄、金鑰只存在您的手機裡。<br>費率與狀態可能有延遲，請以現場為準。<br>本 App 為個人製作，與各充電營運商、車廠及資料提供單位無關；營運公司名稱僅用於標示該站的營運者，商標權屬各公司所有。</div>
       <div class="btns" style="margin-top:10px"><button class="btn sm" id="sGuide">重看新手引導</button><button class="btn sm danger" id="sReset">清除所有資料</button></div>
     </div>
     <p class="dim" style="text-align:center">找充電 v${VERSION}（${RELEASED}）<br>${esc(CHANGELOG[0][2])}</p>`;
