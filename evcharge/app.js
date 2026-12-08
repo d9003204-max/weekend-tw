@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const RELEASED = "2026-12-08";
 const CHANGELOG = [
+  ["1.2.0", "2026-12-08", "修正有時查不到充電站：OpenStreetMap 改為同時向多個伺服器查詢、取最快回應，並支援網站內建的全台充電站資料；「適合我的車」不再隱藏沒有註明接頭的站；查不到時顯示是哪個資料來源出問題"],
   ["1.1.0", "2026-12-08", "民間業者的充電站一併列出並標註營運公司（Tesla、EVOASIS 源點、U-POWER、YES!來電、iCharging 等）；新增「營運商」篩選（可只看民營、公有或某一家）；可選用 Open Charge Map 補充更多民間充電站"],
   ["1.0.0", "2026-12-08", "第一版：開啟即定位、附近充電站依距離排序、TDX 即時空槍數、快充／慢充與接頭篩選、「適合我的車」、地圖、目的地搜尋、沿途充電站、充電時間與費用試算、充電紀錄與每月統計、收藏、字體五段可調、高對比、深色模式"],
 ];
@@ -322,18 +323,27 @@ async function overpass(area) {
   const q = `[out:json][timeout:30];nwr["amenity"="charging_station"]${area};out center tags qt;`;
   const hit = osmCache.get(q);
   if (hit && Date.now() - hit.t < 10 * 60e3) return hit.items;
-  let lastErr;
-  for (let i = 0; i < OVERPASS.length; i++) {
-    const url = OVERPASS[(overpassIdx + i) % OVERPASS.length];
-    try {
-      const j = await fetchJSON(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "data=" + encodeURIComponent(q) }, 32000);
-      if (i) { overpassIdx = (overpassIdx + i) % OVERPASS.length; store.set("ovIdx", overpassIdx); }
-      const items = (j.elements || []).map(osmItem).filter(Boolean);
-      osmCache.set(q, { t: Date.now(), items });
-      return items;
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr || new Error("overpass");
+  // 同時問兩個伺服器，取先回來的；都失敗再問另外兩個（公用伺服器常塞車）
+  const ask = i => fetchJSON(OVERPASS[i], { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "data=" + encodeURIComponent(q) }, 25000)
+    .then(j => { if (j.remark && /runtime error|timed out/i.test(j.remark) && !(j.elements || []).length) throw new Error(j.remark); overpassIdx = i; store.set("ovIdx", i); return j; });
+  const order = OVERPASS.map((_, k) => (overpassIdx + k) % OVERPASS.length);
+  let j;
+  try { j = await Promise.any(order.slice(0, 2).map(ask)); }
+  catch { j = await Promise.any(order.slice(2).map(ask)).catch(() => { throw new Error("overpass"); }); }
+  const items = (j.elements || []).map(osmItem).filter(Boolean);
+  osmCache.set(q, { t: Date.now(), items });
+  return items;
+}
+/* 網站內建的全台充電站資料（evcharge/data/osm.json，由 data/build.py 每週產生）；沒有這個檔案時改即時查詢 */
+let staticOSM = null;
+async function loadStaticOSM() {
+  if (staticOSM !== null) return staticOSM;
+  try {
+    const j = await fetchJSON("data/osm.json", {}, 15000);
+    const age = Date.now() - Date.parse(j.t || 0);
+    staticOSM = j.elements?.length && age < 45 * 86400e3 ? { t: Date.parse(j.t), items: j.elements.map(e => osmItem({ type: e.i[0], id: e.i.slice(1), lat: e.y, lon: e.x, tags: e.g })).filter(Boolean) } : false;
+  } catch { staticOSM = false; }
+  return staticOSM;
 }
 /* ---------- 資料：Open Charge Map（選用，需免費金鑰；民間充電網路收錄較多） ---------- */
 const OCM_CT = { 1: "j1772", 2: "chademo", 25: "type2", 1036: "type2", 32: "ccs1", 33: "ccs2", 27: "tpc", 30: "tpc" };
@@ -376,7 +386,16 @@ function ocmItem(p) {
     access: "", isPublic: null, pay: [], photos: [], note: a.AccessComments || "", live: null,
   };
 }
-const fetchOSM = (c, r) => overpass(`(around:${Math.round(r)},${c.lat.toFixed(6)},${c.lng.toFixed(6)})`);
+async function fetchOSM(c, r) {
+  if (inTaiwan(c)) {
+    const st = await loadStaticOSM();
+    if (st) { srcState.osm = "內建"; return st.items.filter(x => meters(c, x) <= r); }
+  }
+  const items = await overpass(`(around:${Math.round(r)},${c.lat.toFixed(6)},${c.lng.toFixed(6)})`);
+  srcState.osm = "即時";
+  return items;
+}
+const srcState = { osm: "" };
 function osmItem(e) {
   const t = e.tags || {};
   const lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
@@ -460,6 +479,11 @@ async function tdxBase(code) {
   if (mem && Date.now() - mem.t < 12 * 3600e3) return mem;
   const cached = store.get("tdxB2_" + code, null);
   if (cached && Date.now() - cached.t < 86400e3) { tdx.base[code] = cached; return cached; }
+  // 網站內建的 TDX 清單（不需金鑰）
+  try {
+    const st = await fetchJSON(`data/tdx/${code}.json`, {}, 15000);
+    if (st?.stations?.length && Date.now() - st.t < 14 * 86400e3) { tdx.base[code] = st; return st; }
+  } catch {}
   const sj = await tdxGet(`Station/${tdxPath(code)}`);
   const stations = arrOf(sj, "Stations").map(s => ({
     i: s.StationID, n: txt(s.StationName) || "充電站", y: +s.PositionLat, x: +s.PositionLon,
@@ -607,7 +631,8 @@ async function load(opts = {}) {
   if (seq !== loadSeq) return;
   const osm = o.status === "fulfilled" ? o.value : [], tdxs = t.status === "fulfilled" ? t.value : [], ocm = oc.status === "fulfilled" ? oc.value : [];
   state.ocmErr = oc.status === "rejected";
-  if (o.status === "rejected" && !tdxs.length) state.err = navigator.onLine ? "充電站資料暫時連不上，請稍後再試" : "目前離線，無法查詢";
+  state.osmErr = o.status === "rejected";
+  if (o.status === "rejected" && !tdxs.length && !ocm.length) state.err = navigator.onLine ? "充電站資料暫時連不上（OpenStreetMap 伺服器忙碌" + (tdx.status === "ok" ? "" : "，TDX 也" + (tdxKeys() ? "連不上" : "需要金鑰")) + "），請稍後按「重試」" : "目前離線，無法查詢";
   state.all = merge(osm, tdxs, ocm);
   state.all.forEach(x => x.d = meters(c, x));
   state.loading = false; state.loadedAt = Date.now(); state.loadCenter = c; state.fetchR = r;
@@ -655,7 +680,7 @@ function liveOf(x) {
 function filtered(list = state.all, ignoreRadius, opIgnore) {
   const f = state.filters, favs = store.get("favs", {});
   let out = list.filter(x => (ignoreRadius || x.d <= state.radius) && visible(x));
-  if (f.has("mine") && car.conns.length) out = out.filter(fitsCar);
+  if (f.has("mine") && car.conns.length) out = out.filter(x => !x.conns.length || fitsCar(x));
   if (f.has("dc") && !f.has("ac")) out = out.filter(x => x.hasDC);
   if (f.has("ac") && !f.has("dc")) out = out.filter(x => x.hasAC);
   if (f.has("avail")) out = out.filter(x => liveOf(x)?.free > 0);
@@ -749,6 +774,8 @@ function renderList() {
     const nextR = RADII.find(r => r > state.radius);
     v.innerHTML = notes.join("") + `<div class="empty">${ico("bolt")}<h3>${hidden ? "沒有符合篩選條件的充電站" : "這附近找不到充電站資料"}</h3>
       <p>${hidden ? `範圍內有 ${hidden} 個充電站，但被篩選條件隱藏了${opName ? `（目前只看「${esc(opName)}」）` : ""}。` : "可以擴大範圍，或搜尋其他地點。"}</p>
+      <p class="dim">資料來源狀態：OpenStreetMap ${state.osmErr ? "❌ 連不上" : srcState.osm ? `✅（${srcState.osm}）` : "—"} · TDX ${tdx.status === "ok" ? "✅" : tdx.status === "outside" ? "—" : `❌ ${esc(tdx.msg || "")}`}${store.get("ocmKey", "") ? ` · Open Charge Map ${state.ocmErr ? "❌" : "✅"}` : ""}</p>
+      ${!hidden && !state.err ? `<div class="btns" style="max-width:380px;margin:12px auto 0"><button class="btn" data-act="retry">重試</button></div>` : ""}
       <div class="btns" style="max-width:380px;margin:16px auto 0">
         ${hidden ? `<button class="btn pri" data-act="clear">清除篩選</button>` : ""}
         ${nextR ? `<button class="btn ${hidden ? "" : "pri"}" data-act="wider">擴大到 ${fmtDist(nextR)}</button>` : ""}
@@ -1141,7 +1168,12 @@ async function runRoute() {
     // OSM：沿線查詢（點太多時分段）
     const osm = [];
     const chunk = 120;
-    for (let i = 0; i < samples.length; i += chunk - 1) {
+    const st = samples.every(inTaiwan) ? await loadStaticOSM() : null;
+    if (st) {
+      const box = { s: Math.min(...samples.map(p => p.lat)) - .06, n: Math.max(...samples.map(p => p.lat)) + .06, w: Math.min(...samples.map(p => p.lng)) - .06, e: Math.max(...samples.map(p => p.lng)) + .06 };
+      osm.push(...st.items.filter(x => x.lat > box.s && x.lat < box.n && x.lng > box.w && x.lng < box.e));
+    }
+    else for (let i = 0; i < samples.length; i += chunk - 1) {
       const part = samples.slice(i, i + chunk);
       if (part.length < 2) break;
       try { osm.push(...await overpass(`(around:${corridor},${part.map(p => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join(",")})`)); } catch {}

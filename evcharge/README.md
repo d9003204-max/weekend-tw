@@ -1,4 +1,4 @@
-# 找充電 v1.1.0
+# 找充電 v1.2.0
 
 電動車充電站 PWA：開啟即定位，列出附近充電站並**依距離由近到遠排序**，顯示即時可用的充電槍數。iPhone Safari「加入主畫面」即可當 App 使用。純前端，不需要後端或帳號。
 
@@ -31,6 +31,8 @@
 | 地圖 | Leaflet 1.9.4（BSD-2，`vendor/leaflet/`）、© OpenStreetMap 圖磚 | |
 
 **營運公司辨識**：TDX 只提供營運商代碼（沒有公司名稱），因此依序比對 TDX 充電槍附的營運商 App／網站連結、OSM 的 `brand`／`network`／`operator`、Open Charge Map 的 `OperatorInfo`、站名，對照 `app.js` 的 `BRANDS` 清單；比對不到時顯示原始營運商文字，或依 TDX `OperationType` 標示「公營／公辦民營／民營業者（未註明公司）」。新增業者只要在 `BRANDS` 加一行。
+
+**內建資料**：`data/build.py` 會產生 `data/osm.json`（全台 OSM 充電站）與 `data/tdx/{縣市}.json`（TDX 站點與充電槍清單，需環境變數 `TDX_CLIENT_ID`／`TDX_CLIENT_SECRET`）。App 在台灣時優先讀這些檔案（不必等 Overpass、TDX 清單也不需使用者金鑰），檔案不存在或過期才即時查詢；即時空槍數一律即時查詢。
 
 同一站在 OSM 與 TDX 都有時（70 m 內）合併成一筆，以 TDX 為主，補上 OSM 的品牌、營業時間、接頭功率。TDX 站點與充電槍清單快取 1 天、即時狀態 55 秒。即時狀態依 `ConnectorID` 對應到充電槍清單裡的站點。
 
