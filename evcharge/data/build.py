@@ -188,13 +188,19 @@ GCIS_APIS = [  # (資料集, 統編欄位, 名稱欄位)
 ]
 
 
+_gcis = {"fail": 0, "dead": set()}
+
+
 def gcis_name(no):
     for api, key, name in GCIS_APIS:
+        if api in _gcis["dead"]:
+            continue
         url = GCIS + api + "?" + urllib.parse.urlencode({"$format": "json", "$filter": f"{key} eq {no}", "$skip": 0, "$top": 1})
         try:
             req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=20) as r:
+            with urllib.request.urlopen(req, timeout=8) as r:
                 raw = r.read().decode("utf-8").strip()
+            _gcis["fail"] = 0
             if not raw:
                 continue
             j = json.loads(raw)
@@ -202,6 +208,10 @@ def gcis_name(no):
                 return j[0][name].strip()
         except Exception as e:
             print(f"  商工登記 {no} 查詢失敗（{api[:8]}）：{e}", flush=True)
+            _gcis["fail"] += 1
+            if _gcis["fail"] >= 5:  # 連續失敗：這個資料集先不查
+                _gcis["dead"].add(api); _gcis["fail"] = 0
+                print(f"  商工登記資料集 {api[:8]} 連續失敗，本次略過", flush=True)
         time.sleep(0.3)
     return ""
 
@@ -215,12 +225,18 @@ def build_operators(oids):
         except Exception:
             known = {}
     found = 0
+    deadline = time.time() + 8 * 60  # 最多查 8 分鐘，沒查完的下次再查
     for no in sorted(oids):
+        if time.time() > deadline or len(_gcis["dead"]) == len(GCIS_APIS):
+            print("營運商名稱：時間到或服務無法使用，其餘下次再查", flush=True)
+            break
         if not (len(no) == 8 and no.isdigit()) or known.get(no):
             continue
         n = gcis_name(no)
         if n:
             known[no] = n; found += 1
+            if found <= 5:
+                print(f"  {no} → {n}", flush=True)
     write(path, dict(sorted(known.items())))
     print(f"營運商名稱：新查到 {found} 家，共 {len(known)} 家（統編 {len(oids)} 個）", flush=True)
 
