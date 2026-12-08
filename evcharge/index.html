@@ -125,6 +125,7 @@ main{flex:1;min-height:0;position:relative}
 .ctitle{font-weight:700;font-size:1.02rem;line-height:1.35;display:flex;gap:6px;align-items:flex-start}
 .ctitle span{flex:1;min-width:0;overflow-wrap:anywhere}
 .ctitle .fav{color:#f59e0b;flex:none}
+.co{margin-top:3px;font-size:.88rem;font-weight:700;color:var(--ink)}
 .meta{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:4px;font-size:.84rem;color:var(--muted)}
 .conns{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .conn{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;padding:3px 8px;border-radius:8px;font-weight:700;white-space:nowrap;border:1px solid transparent}
@@ -286,6 +287,7 @@ input[type=range]{width:100%;accent-color:var(--brand);height:2rem}
   <div class="bar" id="bar">
     <div class="chips" id="chips">
       <button class="chip mine" data-f="mine" id="chipMine">🚗 適合我的車</button>
+      <label class="chip"><span aria-hidden="true">🏢</span><select id="opSel" aria-label="營運商"><option value="">全部營運商</option></select></label>
       <button class="chip" data-f="avail">有空槍</button>
       <button class="chip" data-f="dc">⚡ 快充 DC</button>
       <button class="chip" data-f="ac">🔌 慢充 AC</button>
@@ -325,6 +327,6 @@ input[type=range]{width:100%;accent-color:var(--brand);height:2rem}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="upd" id="upd" hidden><span>有新版本</span><button id="updBtn">立即更新</button></div>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=1.0.0"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

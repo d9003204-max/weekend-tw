@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const RELEASED = "2026-12-08";
 const CHANGELOG = [
+  ["1.1.0", "2026-12-08", "民間業者的充電站一併列出並標註營運公司（Tesla、EVOASIS 源點、U-POWER、YES!來電、iCharging 等）；新增「營運商」篩選（可只看民營、公有或某一家）；可選用 Open Charge Map 補充更多民間充電站"],
   ["1.0.0", "2026-12-08", "第一版：開啟即定位、附近充電站依距離排序、TDX 即時空槍數、快充／慢充與接頭篩選、「適合我的車」、地圖、目的地搜尋、沿途充電站、充電時間與費用試算、充電紀錄與每月統計、收藏、字體五段可調、高對比、深色模式"],
 ];
 
@@ -86,6 +87,24 @@ const CT = {
 };
 const CT_ORDER = ["ccs1", "ccs2", "tpc", "chademo", "j1772", "type2"];
 const TDX_CT = { 1: "ccs1", 2: "ccs2", 3: "chademo", 4: "tpc", 5: "j1772", 6: "type2" };
+/* 營運公司：依站名、品牌欄位、營運商 App／網站連結辨識（依序比對，先比對充電網路，再比對車廠與加油站） */
+const BRANDS = [
+  [/tesla|特斯拉/i, "Tesla 特斯拉"], [/evoasis|源點/i, "EVOASIS 源點"], [/u-?power/i, "U-POWER"], [/yes!?\s*來電/i, "YES!來電"],
+  [/icharging|旭電馳/i, "iCharging 旭電馳"], [/evalue|拓連/i, "EVALUE 拓連"], [/noodoe/i, "Noodoe"], [/chargepoint/i, "ChargePoint"],
+  [/shell\s*recharge/i, "Shell Recharge"], [/ionna/i, "IONNA"], [/華城/, "華城電機"], [/台達|delta\s*electronics/i, "台達電"],
+  [/porsche|保時捷/i, "Porsche 保時捷"], [/\bbmw\b|寶馬/i, "BMW"], [/mercedes|benz|賓士/i, "Mercedes-Benz 賓士"], [/\baudi\b|奧迪/i, "Audi 奧迪"],
+  [/volvo|富豪汽車/i, "Volvo"], [/hyundai|現代汽車/i, "Hyundai 現代"], [/\bkia\b|起亞/i, "Kia 起亞"], [/luxgen|納智捷/i, "Luxgen 納智捷"],
+  [/lexus|凌志/i, "Lexus"], [/toyota|豐田/i, "Toyota 豐田"], [/nissan|日產/i, "Nissan 日產"], [/\bmg\s*(汽車|motor)|名爵/i, "MG"],
+  [/中油|cpc\s*corp/i, "台灣中油"], [/台塑/, "台塑石化"], [/台電|taipower/i, "台電"],
+];
+function brandOf(...texts) {
+  const t = texts.filter(Boolean).join(" ");
+  if (!t) return "";
+  for (const [re, name] of BRANDS) if (re.test(t)) return name;
+  return "";
+}
+const isPrivate = x => x.isPublic === false || (!!x.company && !x.isPublic);
+const companyLabel = x => x.company || ({ 1: "公辦民營（未註明公司）", 2: "公營", 3: "民營業者（未註明公司）" }[x.opType]) || (x.isPublic ? "公有" : "");
 const OSM_CT = { type1_combo: "ccs1", type2_combo: "ccs2", chademo: "chademo", tesla_supercharger: "tpc", tesla_destination: "tpc", nacs: "tpc", type1: "j1772", type2: "type2", type2_cable: "type2" };
 
 /* 常見車款：電池容量為約略的可用容量，僅供試算，可自行修改 */
@@ -108,7 +127,7 @@ const state = {
   dest: null, radius: settings.radius, userRadius: settings.radius, sort: store.get("sort", "dist"),
   filters: new Set(store.get("filters", [])),
   all: [], shown: [], loading: false, loadedAt: 0, center: null, loadCenter: null, fetchR: 0, err: "", autoExpanded: false, more: 0,
-  tab: "List", sel: null,
+  tab: "List", sel: null, op: "",
   route: null,   // {from,to,line,samples,km,min,stations,corridor,dcOnly}
   mapRoute: false,
 };
@@ -316,6 +335,47 @@ async function overpass(area) {
   }
   throw lastErr || new Error("overpass");
 }
+/* ---------- 資料：Open Charge Map（選用，需免費金鑰；民間充電網路收錄較多） ---------- */
+const OCM_CT = { 1: "j1772", 2: "chademo", 25: "type2", 1036: "type2", 32: "ccs1", 33: "ccs2", 27: "tpc", 30: "tpc" };
+function ocmType(c) {
+  if (OCM_CT[c.ConnectionTypeID]) return OCM_CT[c.ConnectionTypeID];
+  const t = c.ConnectionType?.Title || "";
+  return /CCS.*1|Type 1.*Combo|SAE.*Combo/i.test(t) ? "ccs1" : /CCS.*2|Type 2.*Combo/i.test(t) ? "ccs2" : /CHAdeMO/i.test(t) ? "chademo" : /Tesla/i.test(t) ? "tpc" : /J1772|Type 1/i.test(t) ? "j1772" : /Type 2|Mennekes/i.test(t) ? "type2" : "other";
+}
+const ocmCache = new Map();
+async function fetchOCM(c, r) {
+  const key = store.get("ocmKey", "");
+  if (!key) return [];
+  const url = `https://api.openchargemap.io/v3/poi/?output=json&compact=false&verbose=false&maxresults=300&latitude=${c.lat.toFixed(5)}&longitude=${c.lng.toFixed(5)}&distance=${(r / 1000).toFixed(1)}&distanceunit=KM&key=${encodeURIComponent(key)}`;
+  const hit = ocmCache.get(url);
+  if (hit && Date.now() - hit.t < 10 * 60e3) return hit.items;
+  const j = await fetchJSON(url, {}, 20000);
+  const items = (Array.isArray(j) ? j : []).map(ocmItem).filter(Boolean);
+  ocmCache.set(url, { t: Date.now(), items });
+  return items;
+}
+function ocmItem(p) {
+  const a = p.AddressInfo || {};
+  if (a.Latitude == null) return null;
+  const group = {};
+  for (const c of p.Connections || []) {
+    const t = ocmType(c), dc = c.CurrentTypeID === 30 ? true : c.CurrentTypeID ? false : CT[t].dc ?? (c.PowerKW > 22);
+    const k = `${t}|${dc}`;
+    const g = group[k] ||= { t, dc, kw: null, n: 0 };
+    g.n += c.Quantity || 1; if (c.PowerKW) g.kw = Math.max(g.kw || 0, c.PowerKW);
+  }
+  const conns = Object.values(group);
+  const op = p.OperatorInfo?.Title && !/unknown/i.test(p.OperatorInfo.Title) ? p.OperatorInfo.Title : "";
+  const usage = p.UsageType?.Title || "";
+  const cost = p.UsageCost || "";
+  return {
+    id: `ocm:${p.ID}`, src: "ocm", name: a.Title || (op ? `${op} 充電站` : "充電站"), lat: a.Latitude, lng: a.Longitude, conns, total: conns.reduce((s, c) => s + c.n, 0) || p.NumberOfPoints || null,
+    operator: op, company: brandOf(op, a.Title) || op, appUrl: p.OperatorInfo?.WebsiteURL || "", addr: [a.Town, a.AddressLine1].filter(Boolean).join(" "),
+    hours: "", fee: /free|免費/i.test(cost) ? false : null, rate: cost, parkRate: "", phone: a.ContactTelephone1 || "", web: a.RelatedURL || "", floors: "",
+    restrict: [/private/i.test(usage) ? "私人／限特定對象" : /membership/i.test(usage) ? "需加入會員" : "", p.StatusType?.IsOperational === false ? "可能已停用" : ""].filter(Boolean).join("、"),
+    access: "", isPublic: null, pay: [], photos: [], note: a.AccessComments || "", live: null,
+  };
+}
 const fetchOSM = (c, r) => overpass(`(around:${Math.round(r)},${c.lat.toFixed(6)},${c.lng.toFixed(6)})`);
 function osmItem(e) {
   const t = e.tags || {};
@@ -334,6 +394,7 @@ function osmItem(e) {
   }
   const brand = t.brand || t.network || "";
   const op = t.operator || "";
+  const pubOp = /public|government|municipal/.test(t["operator:type"] || "") || /政府|市府|縣府|公所|交通局|停管|停車管理處|公有/.test(op);
   let name = t["name:zh-Hant"] || t["name:zh_TW"] || t.name || t["name:zh"] || "";
   if (!name) name = `${brand || op || ""}充電站`.trim() || "充電站";
   const fee = t.fee === "no" ? false : /^yes/.test(t.fee || "") ? true : null;
@@ -345,7 +406,8 @@ function osmItem(e) {
     fee, rate: t.charge || t["charge:conditional"] || "", parkRate: t["parking:fee"] === "no" ? "停車免費" : "",
     phone: t.phone || t["contact:phone"] || "", web: t.website || t["contact:website"] || "", floors: t.level ? `${t.level} 樓` : "",
     restrict: t.access === "customers" ? "限顧客使用" : /^(private|no)$/.test(t.access || "") ? "私人／不開放" : "",
-    access: t.access || "", isPublic: null, pay, photos: [], note: t.description || "", live: null,
+    access: t.access || "", isPublic: pubOp ? true : null, pay, photos: [], note: t.description || "", live: null,
+    company: pubOp ? "" : brandOf(brand, op, t.name, t.website) || brand || op || "", appUrl: "",
   };
 }
 
@@ -396,7 +458,7 @@ const arrOf = (j, k) => j?.[k] || (Array.isArray(j) ? j : []);
 async function tdxBase(code) {
   const mem = tdx.base[code];
   if (mem && Date.now() - mem.t < 12 * 3600e3) return mem;
-  const cached = store.get("tdxB_" + code, null);
+  const cached = store.get("tdxB2_" + code, null);
   if (cached && Date.now() - cached.t < 86400e3) { tdx.base[code] = cached; return cached; }
   const sj = await tdxGet(`Station/${tdxPath(code)}`);
   const stations = arrOf(sj, "Stations").map(s => ({
@@ -413,13 +475,16 @@ async function tdxBase(code) {
     for (const c of arrOf(cj, "Connectors")) {
       if (!c.ConnectorID) continue;
       conns[c.ConnectorID] = [c.StationID, c.Type, c.Power, parseFloat(String(c.PowerRating || "").replace(/[^\d.]/g, "")) || null];
+      // 營運商 App／網站連結，用來辨識是哪家公司
+      const url = [c.WebURL, c.iOSURL, c.AndroidURL].map(txt).find(u => /^https?:/.test(u));
+      if (url) { const st = stations.find(s => s.i === c.StationID && !s.ur); if (st) st.ur = url; }
     }
   } catch {}
   const rec = { t: Date.now(), stations, conns };
   tdx.base[code] = rec;
-  if (!store.set("tdxB_" + code, rec)) {
-    Object.keys(localStorage).filter(k => k.startsWith("ev_tdxB_")).forEach(k => localStorage.removeItem(k));
-    store.set("tdxB_" + code, rec);
+  if (!store.set("tdxB2_" + code, rec)) {
+    Object.keys(localStorage).filter(k => k.startsWith("ev_tdxB")).forEach(k => localStorage.removeItem(k));
+    store.set("tdxB2_" + code, rec);
   }
   return rec;
 }
@@ -460,6 +525,7 @@ function tdxItem(s, code, live) {
     rate: s.cr, parkRate: s.pr, phone: s.ph, web: "", floors: s.f, restrict: s.u, access: "",
     isPublic: s.op === 1 || s.op === 2 ? true : s.op === 3 ? false : null, opType: s.op, pay: [], photos: s.pu, note: s.ds,
     spaces: s.sp, freeway: code === "Freeway", live: live ? { list: live.list, t: live.t || Date.now() } : null,
+    company: brandOf(s.ur, s.n, s.ds), appUrl: s.ur || "",
   };
 }
 async function fetchTDXFor(codes, keep) {
@@ -492,12 +558,20 @@ function fetchTDX(c, r) {
 }
 
 /* 合併：同一站在 OSM 與 TDX 都有時，以 TDX 為主，補上 OSM 的品牌、營業時間、接頭功率 */
-function merge(osm, tdxItems) {
+function merge(osm, tdxItems, ocm = []) {
   const res = [...tdxItems];
-  for (const o of osm) {
+  const into = (o, pool) => {
     let best = null, bd = 1e9;
-    for (const t of tdxItems) { const d = meters(o, t); if (d < bd) { bd = d; best = t; } }
-    if (best && bd < 70) {
+    for (const t of pool) { const d = meters(o, t); if (d < bd) { bd = d; best = t; } }
+    return best && bd < 70 ? best : null;
+  };
+  for (const o of [...osm, ...ocm]) {
+    const best = into(o, o.src === "ocm" ? res : tdxItems);
+    if (best) {
+      if (!best.company && o.company) best.company = o.company;
+      if (!best.appUrl && o.appUrl) best.appUrl = o.appUrl;
+      if (!best.rate && o.rate) best.rate = o.rate;
+      if (!best.addr && o.addr) best.addr = o.addr;
       if (!best.operator) best.operator = o.operator;
       if (!best.hours) best.hours = o.hours;
       if (!best.web) best.web = o.web;
@@ -529,11 +603,12 @@ async function load(opts = {}) {
   state.loading = true; state.err = ""; state.center = c; state.more = 0;
   render();
   const r = state.radius;
-  const [o, t] = await Promise.allSettled([fetchOSM(c, r), fetchTDX(c, r)]);
+  const [o, t, oc] = await Promise.allSettled([fetchOSM(c, r), fetchTDX(c, r), fetchOCM(c, r)]);
   if (seq !== loadSeq) return;
-  const osm = o.status === "fulfilled" ? o.value : [], tdxs = t.status === "fulfilled" ? t.value : [];
+  const osm = o.status === "fulfilled" ? o.value : [], tdxs = t.status === "fulfilled" ? t.value : [], ocm = oc.status === "fulfilled" ? oc.value : [];
+  state.ocmErr = oc.status === "rejected";
   if (o.status === "rejected" && !tdxs.length) state.err = navigator.onLine ? "充電站資料暫時連不上，請稍後再試" : "目前離線，無法查詢";
-  state.all = merge(osm, tdxs);
+  state.all = merge(osm, tdxs, ocm);
   state.all.forEach(x => x.d = meters(c, x));
   state.loading = false; state.loadedAt = Date.now(); state.loadCenter = c; state.fetchR = r;
   if (!state.err) store.set("lastList", { t: state.loadedAt, c, r, all: state.all.slice(0, 150) });
@@ -577,7 +652,7 @@ function liveOf(x) {
   for (const l of use) l.s === 1 ? r.free++ : l.s === 2 ? r.busy++ : l.s === 3 ? r.fault++ : 0;
   return r;
 }
-function filtered(list = state.all, ignoreRadius) {
+function filtered(list = state.all, ignoreRadius, opIgnore) {
   const f = state.filters, favs = store.get("favs", {});
   let out = list.filter(x => (ignoreRadius || x.d <= state.radius) && visible(x));
   if (f.has("mine") && car.conns.length) out = out.filter(fitsCar);
@@ -587,6 +662,7 @@ function filtered(list = state.all, ignoreRadius) {
   if (f.has("open")) out = out.filter(x => isOpen(x.hours) !== false);
   if (f.has("free")) out = out.filter(x => x.fee === false);
   if (f.has("public")) out = out.filter(x => x.isPublic);
+  if (state.op && !opIgnore) out = out.filter(x => state.op === "_private" ? isPrivate(x) : state.op === "_public" ? x.isPublic : x.company === state.op);
   if (f.has("fav")) out = out.filter(x => favs[x.id]);
   const key = x => x.along ?? x.d;
   const by = {
@@ -622,6 +698,7 @@ function tagsOf(x) {
   if (o === true) t.push(`<span class="tag g">營業中</span>`); else if (o === false) t.push(`<span class="tag r">休息中</span>`);
   if (x.fee === false) t.push(`<span class="tag g">免費</span>`);
   if (x.isPublic) t.push(`<span class="tag b">公有</span>`);
+  else if (isPrivate(x)) t.push(`<span class="tag">民營</span>`);
   if (x.freeway) t.push(`<span class="tag b">國道服務區</span>`);
   if (x.restrict) t.push(`<span class="tag w">${esc(x.restrict.length > 12 ? x.restrict.slice(0, 12) + "…" : x.restrict)}</span>`);
   if (x.live) t.push(`<span class="tag g">即時</span>`);
@@ -636,7 +713,8 @@ function cardHTML(x, i) {
     ${availBox(x)}
     <div class="cbody">
       <div class="ctitle"><span>${esc(x.name)}</span>${favs[x.id] ? `<span class="fav" aria-label="已收藏">★</span>` : ""}</div>
-      <div class="meta">${x.addr ? `<span>${esc(x.addr)}</span>` : ""}${x.operator ? `<span>${esc(x.operator)}</span>` : ""}</div>
+      ${companyLabel(x) ? `<div class="co">${x.company || x.opType === 3 ? "🏢" : "🏛"} ${esc(companyLabel(x))}</div>` : ""}
+      <div class="meta">${x.addr ? `<span>${esc(x.addr)}</span>` : ""}</div>
       <div class="conns">${connChips(x)}</div>
       <div class="tags">${tagsOf(x)}</div>
     </div>
@@ -667,9 +745,10 @@ function renderList() {
     notes.push(`<div class="note">${ico("key")}<div>想看<b>即時空槍數</b>？到「更多」填入免費的 TDX 金鑰（約 3 分鐘申請）。</div><div class="acts"><button class="btn sm pri" data-act="tdx">去設定</button><button class="btn sm" data-act="hidetdx">不再顯示</button></div></div>`);
   if (!list.length && !state.loading) {
     const hidden = state.all.filter(x => x.d <= state.radius).length;
+    const opName = state.op === "_private" ? "民營" : state.op === "_public" ? "公有" : state.op;
     const nextR = RADII.find(r => r > state.radius);
     v.innerHTML = notes.join("") + `<div class="empty">${ico("bolt")}<h3>${hidden ? "沒有符合篩選條件的充電站" : "這附近找不到充電站資料"}</h3>
-      <p>${hidden ? `範圍內有 ${hidden} 個充電站，但被篩選條件隱藏了。` : "可以擴大範圍，或搜尋其他地點。"}</p>
+      <p>${hidden ? `範圍內有 ${hidden} 個充電站，但被篩選條件隱藏了${opName ? `（目前只看「${esc(opName)}」）` : ""}。` : "可以擴大範圍，或搜尋其他地點。"}</p>
       <div class="btns" style="max-width:380px;margin:16px auto 0">
         ${hidden ? `<button class="btn pri" data-act="clear">清除篩選</button>` : ""}
         ${nextR ? `<button class="btn ${hidden ? "" : "pri"}" data-act="wider">擴大到 ${fmtDist(nextR)}</button>` : ""}
@@ -692,7 +771,7 @@ function bindActs(root) {
     else if (a === "retry") load();
     else if (a === "tdx") { switchTab("More"); setTimeout(() => $("#tdxSec")?.scrollIntoView({ behavior: "smooth" }), 60); }
     else if (a === "hidetdx") { store.set("hideTdxTip", true); renderList(); }
-    else if (a === "clear") { state.filters.clear(); saveFilters(); syncControls(); render(); }
+    else if (a === "clear") { state.filters.clear(); state.op = ""; saveFilters(); syncControls(); render(); }
     else if (a === "wider") setRadius(RADII.find(r => r > state.radius));
     else if (a === "more") { state.more += 40; renderList(); }
   });
@@ -708,8 +787,21 @@ function setStatus() {
   if (state.loadedAt) parts.push(`${hhmm(state.loadedAt)} 更新`);
   s.innerHTML = parts.join(" · ");
 }
+// 營運商選單：列出目前範圍內出現的公司與站數
+function syncOps() {
+  const sel = $("#opSel"); if (!sel) return;
+  const base = filtered(state.all, false, true);
+  const cnt = {};
+  for (const x of base) if (x.company) cnt[x.company] = (cnt[x.company] || 0) + 1;
+  const priv = base.filter(isPrivate).length, pub = base.filter(x => x.isPublic).length;
+  const opts = [["", `全部營運商`], ["_private", `只看民營（${priv}）`], ["_public", `只看公有（${pub}）`], ...Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, `${k}（${n}）`])];
+  if (state.op && !opts.some(o => o[0] === state.op)) opts.push([state.op, `${state.op}（0）`]);
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  sel.value = state.op;
+  sel.closest(".chip").classList.toggle("on", !!state.op);
+}
 function render(quiet) {
-  renderList(); setStatus();
+  renderList(); setStatus(); syncOps();
   if (map) renderMap(quiet);
 }
 
@@ -747,7 +839,8 @@ function openDetail(id) {
   if (x.hours) kv.push(["營業", `${esc(hoursZh(x.hours))}${o === true ? ' <span class="tag g">營業中</span>' : o === false ? ' <span class="tag r">休息中</span>' : ""}`]);
   if (x.floors) kv.push(["樓層", esc(x.floors)]);
   if (x.spaces) kv.push(["充電車位", `${x.spaces} 格`]);
-  if (x.operator) kv.push(["營運", esc(x.operator)]);
+  const co = companyLabel(x);
+  if (co || x.operator) kv.push(["營運公司", `<b>${esc(co || x.operator)}</b>${x.operator && x.operator !== co && !co.includes(x.operator) ? `<br><span class="dim">${esc(x.operator)}</span>` : ""}${x.appUrl ? `<br><a href="${esc(x.appUrl)}" target="_blank" rel="noopener">開啟營運商 App／網站</a>` : ""}`]);
   if (x.opType) kv.push(["性質", { 1: "公辦民營", 2: "公辦公營", 3: "民營" }[x.opType] || ""]);
   if (x.restrict) kv.push(["使用限制", esc(x.restrict)]);
   if (x.pay?.length) kv.push(["付款／啟動", esc(x.pay.map(p => ({ cash: "現金", credit_cards: "信用卡", contactless: "感應支付", app: "App", membership_card: "會員卡", nfc: "NFC", easycard: "悠遊卡", ipass: "一卡通", none: "免認證", debit_cards: "金融卡", phone_call: "電話", short_message: "簡訊" }[p] || p)).join("、"))]);
@@ -786,7 +879,7 @@ function openDetail(id) {
       <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${x.lat},${x.lng}">街景</a>
     </div></div>
     <div class="btns"><button class="btn" id="dShare">${ico("share")}分享</button><button class="btn" id="dMap">${ico("map")}在地圖上看</button></div>
-    <p class="dim" style="text-align:center;margin-top:12px">資料來源：${x.src === "tdx" ? "交通部 TDX" : "OpenStreetMap"} · 費率與狀態以現場為準</p>`);
+    <p class="dim" style="text-align:center;margin-top:12px">資料來源：${{ tdx: "交通部 TDX", osm: "OpenStreetMap", ocm: "Open Charge Map" }[x.src]} · 費率與狀態以現場為準</p>`);
   $("#dNav").onclick = () => openNav(x);
   $("#dFav").onclick = () => { toggleFav(x); openDetail(id); };
   $("#dShare").onclick = () => share(x);
@@ -1247,16 +1340,23 @@ function renderMore() {
       <div class="dim" id="tMsg" style="margin-top:8px">${esc(tdx.msg || "")}</div>
     </div>
 
+    <div class="sec" id="ocmSec"><h3>${ico("key")} 更多民間充電站（Open Charge Map，選用）</h3>
+      <p class="dim" style="margin-top:0">Open Charge Map 是全球充電站資料庫，收錄許多民間充電網路，可補足其他來源沒有的站。免費註冊後在「My Profile → My Apps」建立 API Key 貼到下面。${state.ocmErr ? "<br><b>⚠️ 上次查詢失敗，請確認金鑰。</b>" : ""}</p>
+      <label class="field"><span>API Key</span><input id="oKey" value="${esc(store.get("ocmKey", ""))}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="btns"><button class="btn pri" id="oSave">儲存</button><a class="btn" href="https://openchargemap.org/site/develop/api" target="_blank" rel="noopener">申請金鑰</a></div>
+    </div>
+
     <div class="sec tips"><h3>使用小技巧</h3><ul>
       <li>右上角 <b>Aa</b> 可以隨時調整字體大小。</li>
       <li>綠色數字是「現在可用的充電槍」，橘色「滿」代表全部有人在充。</li>
+      <li>每個站都會標出 🏢 營運公司；篩選列的「營運商」可以只看民營、公有或某一家。</li>
       <li>在「我的車」選好接頭，按 <b>🚗 適合我的車</b> 只看能用的站。</li>
       <li>地圖上長按任一點，可以找那附近的充電站。</li>
       <li>iPhone：Safari 分享 → 「加入主畫面」就能像 App 一樣使用；Android：Chrome 選單 → 「安裝應用程式」。</li>
     </ul></div>
 
     <div class="sec"><h3>資料來源與隱私</h3><div class="dim">
-      充電站與即時狀態：交通部 TDX 運輸資料流通服務（政府資料開放授權）、© OpenStreetMap 貢獻者（ODbL）。地址搜尋：Nominatim、Photon；路線：OSRM；地圖：Leaflet。<br>
+      充電站與即時狀態：交通部 TDX 運輸資料流通服務（政府資料開放授權）、© OpenStreetMap 貢獻者（ODbL）、Open Charge Map（選用，CC BY 4.0）。營運公司依站名、品牌與營運商連結辨識，可能有誤。地址搜尋：Nominatim、Photon；路線：OSRM；地圖：Leaflet。<br>
       沒有帳號與追蹤；查詢時會把大概位置送到上述服務。我的車、收藏、充電紀錄、金鑰只存在您的手機裡。<br>費率與狀態可能有延遲，請以現場為準。</div>
       <div class="btns" style="margin-top:10px"><button class="btn sm" id="sGuide">重看新手引導</button><button class="btn sm danger" id="sReset">清除所有資料</button></div>
     </div>
@@ -1277,6 +1377,7 @@ function renderMore() {
     try { await tdxToken(true); $("#tMsg").textContent = "✅ 金鑰可以使用"; tdx.base = {}; load(); }
     catch { $("#tMsg").textContent = "❌ 驗證失敗，請確認 Client Id／Secret 是否正確"; }
   };
+  $("#oSave").onclick = () => { const k = $("#oKey").value.trim(); k ? store.set("ocmKey", k) : store.del("ocmKey"); ocmCache.clear(); toast(k ? "已儲存，重新搜尋中" : "已移除金鑰"); load({ keepRadius: true }); };
   $("#sGuide").onclick = () => onboarding();
   $("#sReset").onclick = () => {
     if (!confirm("清除我的車、收藏、充電紀錄、金鑰等所有資料？")) return;
@@ -1362,6 +1463,7 @@ function init() {
     saveFilters(); syncControls(); state.more = 0; render();
   });
   $("#radius").onchange = e => setRadius(+e.target.value);
+  $("#opSel").onchange = e => { state.op = e.target.value; state.more = 0; render(); };
   $("#sort").onchange = e => { state.sort = e.target.value; store.set("sort", state.sort); render(); };
   $("#refresh").onclick = () => { tdx.live = {}; osmCache.clear(); load({ keepRadius: true }); };
   $("#relocate").onclick = () => { if (state.dest) clearDest(); locate(true); };
