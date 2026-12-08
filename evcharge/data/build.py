@@ -118,6 +118,24 @@ def num(v):
         return None
 
 
+def addr_of(s):
+    """地址：Location.Address 可能是字串、{Zh_tw} 或拆成縣市／鄉鎮／路段的物件，都組成一行。"""
+    loc = s.get("Location") or {}
+    for v in ([loc.get("Address"), loc.get("CityRoad"), loc.get("Place")] if isinstance(loc, dict) else []) + [s.get("Address")]:
+        t = txt(v)
+        if t:
+            return t
+        if isinstance(v, dict):
+            parts = [txt(x) for x in v.values() if isinstance(x, (str, dict))]
+            t = "".join(p for p in parts if p)
+            if t:
+                return t
+    return ""
+
+
+_logged = [False]
+
+
 def build_tdx_city(tok, code):
     """與 app.js 的 tdxBase() 輸出相同格式。"""
     path = "Freeway/ServiceArea" if code == "Freeway" else f"City/{code}"
@@ -130,10 +148,13 @@ def build_tdx_city(tok, code):
         if not y or not x:
             continue
         loc = s.get("Location") or {}
+        if not _logged[0]:  # 印一筆原始資料，方便核對欄位
+            _logged[0] = True
+            print("TDX 原始站點範例：", json.dumps({k: s.get(k) for k in ("StationID", "OperatorID", "Location", "Address")}, ensure_ascii=False)[:800], flush=True)
         fw = loc.get("Freeway") if isinstance(loc, dict) else None
         stations.append({
             "i": s.get("StationID"), "n": txt(s.get("StationName")) or "充電站", "y": y, "x": x,
-            "a": txt(loc.get("Address") if isinstance(loc, dict) else "") or txt(s.get("Address")), "ds": txt(s.get("Description")),
+            "a": addr_of(s), "ds": txt(s.get("Description")),
             "op": s.get("OperationType"), "sp": s.get("Spaces"), "cp": s.get("ChargingPoints"),
             "c": [[c.get("Type"), c.get("Power"), c.get("Quantity") or 1] for c in (s.get("Connectors") or [])],
             "h": txt(s.get("ServiceTime")), "pr": txt(s.get("ParkingRate")), "cr": txt(s.get("ChargingRate")),
@@ -156,6 +177,52 @@ def build_tdx_city(tok, code):
     except Exception as e:
         print(f"  {code} 充電槍清單失敗：{e}", flush=True)
     return {"t": int(time.time() * 1000), "stations": stations, "conns": conns}
+
+
+# ---------- 營運商名稱：TDX 的 OperatorID 是統一編號，向經濟部商工登記公示資料查公司名稱 ----------
+GCIS = "https://data.gcis.nat.gov.tw/od/data/api/"
+GCIS_APIS = [  # (資料集, 統編欄位, 名稱欄位)
+    ("5F64D864-61CB-4D0D-8AD9-492047CC1EA6", "Business_Accounting_NO", "Company_Name"),      # 公司登記基本資料
+    ("FCB90AB1-E382-45CE-8D4F-394861851E28", "Branch_Office_Business_Accounting_NO", "Branch_Office_Name"),  # 分公司登記基本資料
+    ("7E6AFA72-AD6A-46D3-8681-ED77951D912D", "President_No", "Business_Name"),               # 商業登記基本資料
+]
+
+
+def gcis_name(no):
+    for api, key, name in GCIS_APIS:
+        url = GCIS + api + "?" + urllib.parse.urlencode({"$format": "json", "$filter": f"{key} eq {no}", "$skip": 0, "$top": 1})
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                raw = r.read().decode("utf-8").strip()
+            if not raw:
+                continue
+            j = json.loads(raw)
+            if isinstance(j, list) and j and j[0].get(name):
+                return j[0][name].strip()
+        except Exception as e:
+            print(f"  商工登記 {no} 查詢失敗（{api[:8]}）：{e}", flush=True)
+        time.sleep(0.3)
+    return ""
+
+
+def build_operators(oids):
+    path = os.path.join(HERE, "operators.json")
+    known = {}
+    if os.path.exists(path):
+        try:
+            known = json.load(open(path, encoding="utf-8"))
+        except Exception:
+            known = {}
+    found = 0
+    for no in sorted(oids):
+        if not (len(no) == 8 and no.isdigit()) or known.get(no):
+            continue
+        n = gcis_name(no)
+        if n:
+            known[no] = n; found += 1
+    write(path, dict(sorted(known.items())))
+    print(f"營運商名稱：新查到 {found} 家，共 {len(known)} 家（統編 {len(oids)} 個）", flush=True)
 
 
 def write(path, obj):
@@ -189,9 +256,11 @@ def main():
     if not tok:
         print("未設定 TDX_CLIENT_ID／TDX_CLIENT_SECRET，改用未登入查詢（次數有限，可能失敗）", flush=True)
     fails = 0
+    oids = set()
     for code in CITIES:
         try:
             rec = build_tdx_city(tok, code)
+            oids.update(s["oid"] for s in rec["stations"] if s.get("oid"))
             if rec["stations"]:
                 write(os.path.join(HERE, "tdx", f"{code}.json"), rec)
             print(f"TDX {code}：{len(rec['stations'])} 站、{len(rec['conns'])} 槍", flush=True)
@@ -203,6 +272,8 @@ def main():
                 break
         except Exception as e:
             print(f"TDX {code} 失敗：{e}", flush=True)
+    if oids:
+        build_operators(oids)
 
 
 if __name__ == "__main__":

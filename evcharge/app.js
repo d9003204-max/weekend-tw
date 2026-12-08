@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.2.2";
+const VERSION = "1.3.0";
 const RELEASED = "2026-12-08";
 const CHANGELOG = [
+  ["1.3.0", "2026-12-08", "內建全台 TDX 充電站清單（約 3,300 站），不需金鑰就能看到；營運公司改以統一編號查詢經濟部商工登記的正式名稱，標示更準確"],
   ["1.2.2", "2026-12-08", "配合 TDX 免費會員每分鐘 5 次的限制，自動控制查詢頻率；先顯示其他來源的結果，TDX 查完再補上"],
   ["1.2.1", "2026-12-08", "排除 Gogoro 換電站、電動機車與手機充電站；新增區快充、恰吉先生、星舟快充、BEGIN 等業者名稱；台灣充電站資料主要來自 TDX，未設定金鑰時提示更明顯"],
   ["1.2.0", "2026-12-08", "修正有時查不到充電站：OpenStreetMap 改為同時向多個伺服器查詢、取最快回應，並支援網站內建的全台充電站資料；「適合我的車」不再隱藏沒有註明接頭的站；查不到時顯示是哪個資料來源出問題"],
@@ -95,7 +96,7 @@ const BRANDS = [
   [/tesla|特斯拉/i, "Tesla 特斯拉"], [/evoasis|源點/i, "EVOASIS 源點"], [/u-?power/i, "U-POWER"], [/yes!?\s*來電/i, "YES!來電"],
   [/icharging|旭電馳/i, "iCharging 旭電馳"], [/裕隆電能源/, "YES!來電"], [/區快充/, "區快充"], [/恰吉先生|mr\.?\s*charger/i, "恰吉先生"],
   [/星舟快充/, "星舟快充"], [/星洲快充/, "星洲快充"], [/\bbegin\b/i, "BEGIN"], [/city\s*charging/i, "City Charging"], [/特爾電力|\btail\b/i, "TAIL 特爾電力"],
-  [/power\s*express|全國特急電/i, "Power Express 全國特急電"], [/evrun/i, "EVRun"], [/士林電機/, "士林電機"], [/遠傳|far\s*eastone/i, "遠傳電信"], [/evalue|拓連/i, "EVALUE 拓連"], [/noodoe/i, "Noodoe"], [/chargepoint/i, "ChargePoint"],
+  [/power\s*express|全國特急電/i, "Power Express 全國特急電"], [/zappoint/i, "Zappoint（Noodoe）"], [/evrun/i, "EVRun"], [/士林電機/, "士林電機"], [/遠傳|far\s*eastone/i, "遠傳電信"], [/evalue|拓連/i, "EVALUE 拓連"], [/noodoe/i, "Noodoe"], [/chargepoint/i, "ChargePoint"],
   [/shell\s*recharge/i, "Shell Recharge"], [/ionna/i, "IONNA"], [/華城/, "華城電機"], [/台達|delta\s*electronics/i, "台達電"],
   [/porsche|保時捷/i, "Porsche 保時捷"], [/\bbmw\b|寶馬/i, "BMW"], [/mercedes|benz|賓士/i, "Mercedes-Benz 賓士"], [/\baudi\b|奧迪/i, "Audi 奧迪"],
   [/volvo|富豪汽車/i, "Volvo"], [/hyundai|現代汽車/i, "Hyundai 現代"], [/\bkia\b|起亞/i, "Kia 起亞"], [/luxgen|納智捷/i, "Luxgen 納智捷"],
@@ -557,6 +558,11 @@ async function tdxLive(code, force) {
   tdx.live[code] = { t: Date.now(), map };
   return map;
 }
+// 營運商名稱（統一編號 → 商工登記公司名稱，由 data/build.py 產生）
+let operatorsMap = {};
+const operatorsReady = fetchJSON("data/operators.json", {}, 15000).then(j => { operatorsMap = j || {}; }).catch(() => {});
+// 公司全名縮短：去掉「股份有限公司」「有限公司」「台灣分公司」、外商前綴
+const shortCo = n => !n ? "" : n.replace(/^(英屬開曼群島商|英屬維京群島商|開曼群島商|薩摩亞商|香港商|新加坡商|美商|日商|德商|英商|法商|荷蘭商|韓商)/, "").replace(/(台灣|臺灣)?分公司$/, "").replace(/股份有限公司|有限公司/g, "").trim() || n;
 function tdxItem(s, code, live) {
   // 接頭彙總：以站點資料的 Connectors 為主，補上充電槍清單裡的功率
   const kwBy = {};
@@ -571,15 +577,16 @@ function tdxItem(s, code, live) {
   const conns = Object.values(group);
   return {
     id: `tdx:${code}:${s.i}`, src: "tdx", city: code, name: s.n, lat: s.y, lng: s.x, conns, total: conns.reduce((a, c) => a + c.n, 0) || s.cp || null,
-    operator: "", addr: s.a || (s.fw ? `國道 ${s.fw}` : ""), hours: s.h, fee: /免費/.test(s.cr) && !/元|\$/.test(s.cr) ? false : null,
+    addr: s.a || (s.fw ? `國道 ${s.fw}` : ""), hours: s.h, fee: /免費/.test(s.cr) && !/元|\$/.test(s.cr) ? false : null,
     rate: s.cr, parkRate: s.pr, phone: s.ph, web: "", floors: s.f, restrict: s.u, access: "",
     isPublic: s.op === 1 || s.op === 2 ? true : s.op === 3 ? false : null, opType: s.op, pay: [], photos: s.pu, note: s.ds,
     spaces: s.sp, freeway: code === "Freeway", live: live ? { list: live.list, t: live.t || Date.now() } : null,
-    company: brandOf(s.ur, s.n, s.ds), appUrl: s.ur || "",
+    company: brandOf(s.ur, s.n, s.ds, operatorsMap[s.oid]) || shortCo(operatorsMap[s.oid]), operator: operatorsMap[s.oid] || "", appUrl: s.ur || "",
   };
 }
 async function fetchTDXFor(codes, keep) {
   if (!tdxKeys() && store.get("tdxAnonFail", 0) > Date.now() - 3 * 3600e3) { tdx.status = "nokey"; tdx.msg = "未設定 TDX 金鑰"; return []; }
+  await operatorsReady;
   const out = []; let ok = 0, lastErr = null;
   for (const code of codes) {
     try {
