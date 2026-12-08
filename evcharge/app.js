@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const RELEASED = "2026-12-08";
 const CHANGELOG = [
+  ["1.4.0", "2026-12-08", "可以自己新增資料裡沒有的充電站（例如新開的 EVOASIS 超級綠洲），只存在自己的手機；車款新增 Foxtron Cavira（CCS2）"],
   ["1.3.0", "2026-12-08", "內建全台 TDX 充電站清單（約 3,300 站），不需金鑰就能看到；營運公司改以統一編號查詢經濟部商工登記的正式名稱，標示更準確"],
   ["1.2.2", "2026-12-08", "配合 TDX 免費會員每分鐘 5 次的限制，自動控制查詢頻率；先顯示其他來源的結果，TDX 查完再補上"],
   ["1.2.1", "2026-12-08", "排除 Gogoro 換電站、電動機車與手機充電站；新增區快充、恰吉先生、星舟快充、BEGIN 等業者名稱；台灣充電站資料主要來自 TDX，未設定金鑰時提示更明顯"],
@@ -122,6 +123,7 @@ const CARS = [
   ["Toyota bZ4X", 71, 7, 150], ["BMW iX1", 64.7, 11, 130], ["BMW i4", 81, 11, 200], ["Mercedes-Benz EQA", 66.5, 11, 100],
   ["Volvo EX30", 64, 11, 150], ["Volvo XC40 Recharge", 79, 11, 200], ["Porsche Taycan", 89, 11, 270], ["Audi Q4 e-tron", 77, 11, 135],
   ["Škoda Enyaq", 77, 11, 135], ["MG4", 61.7, 6.6, 140], ["Mini Countryman E", 64.6, 11, 130], ["BYD Atto 3", 60.5, 7, 88],
+  ["Foxtron Cavira", 82.7, 11, 175, ["ccs2", "type2"]],
 ];
 
 /* ---------- 狀態 ---------- */
@@ -668,7 +670,7 @@ async function load(opts = {}) {
   let tdxDone = false;
   setTimeout(() => {
     if (tdxDone || seq !== loadSeq) return;
-    state.all = merge(osm, [], ocm); state.all.forEach(x => x.d = meters(c, x));
+    state.all = merge(osm, [], ocm).concat(myNear(c, r)); state.all.forEach(x => x.d = meters(c, x));
     state.loading = false; state.tdxPending = true; render();
   }, 1500);
   const t = await Promise.allSettled([tdxP]).then(a => a[0]);
@@ -678,7 +680,7 @@ async function load(opts = {}) {
   state.ocmErr = oc.status === "rejected";
   state.osmErr = o.status === "rejected";
   if (o.status === "rejected" && !tdxs.length && !ocm.length) state.err = navigator.onLine ? "充電站資料暫時連不上（OpenStreetMap 伺服器忙碌" + (tdx.status === "ok" ? "" : "，TDX 也" + (tdxKeys() ? "連不上" : "需要金鑰")) + "），請稍後按「重試」" : "目前離線，無法查詢";
-  state.all = merge(osm, tdxs, ocm);
+  state.all = merge(osm, tdxs, ocm).concat(myNear(c, r));
   state.all.forEach(x => x.d = meters(c, x));
   state.loading = false; state.loadedAt = Date.now(); state.loadCenter = c; state.fetchR = r;
   if (!state.err) store.set("lastList", { t: state.loadedAt, c, r, all: state.all.slice(0, 150) });
@@ -879,7 +881,7 @@ function render(quiet) {
 }
 
 /* ---------- 詳細資料 ---------- */
-const findItem = id => state.all.find(x => x.id === id) || state.route?.stations?.find(x => x.id === id) || store.get("favs", {})[id] || null;
+const findItem = id => (id.startsWith("my:") ? myStations().find(x => x.id === id) : null) || state.all.find(x => x.id === id) || state.route?.stations?.find(x => x.id === id) || store.get("favs", {})[id] || null;
 function navUrl(x, app = settings.nav) {
   const ll = `${x.lat},${x.lng}`;
   if (app === "apple") return `https://maps.apple.com/?daddr=${ll}&dirflg=d&q=${encodeURIComponent(x.name || "")}`;
@@ -952,7 +954,12 @@ function openDetail(id) {
       <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${x.lat},${x.lng}">街景</a>
     </div></div>
     <div class="btns"><button class="btn" id="dShare">${ico("share")}分享</button><button class="btn" id="dMap">${ico("map")}在地圖上看</button></div>
-    <p class="dim" style="text-align:center;margin-top:12px">資料來源：${{ tdx: "交通部 TDX", osm: "OpenStreetMap", ocm: "Open Charge Map" }[x.src]} · 費率與狀態以現場為準</p>`);
+    ${x.src === "my" ? `<div class="btns" style="margin-top:10px"><button class="btn" id="dEdit">${ico("note")}編輯</button><button class="btn danger" id="dDel">刪除</button></div>` : ""}
+    <p class="dim" style="text-align:center;margin-top:12px">資料來源：${{ tdx: "交通部 TDX", osm: "OpenStreetMap", ocm: "Open Charge Map", my: "我自己新增（只存在這支手機）" }[x.src]} · 費率與狀態以現場為準</p>`);
+  if (x.src === "my") {
+    $("#dEdit").onclick = () => openMyForm(x);
+    $("#dDel").onclick = () => { if (!confirm(`刪除「${x.name}」？`)) return; saveMy(myStations().filter(y => y.id !== x.id)); closeSheet(); toast("已刪除"); };
+  }
   $("#dNav").onclick = () => openNav(x);
   $("#dFav").onclick = () => { toggleFav(x); openDetail(id); };
   $("#dShare").onclick = () => share(x);
@@ -1003,6 +1010,65 @@ function closeSheet() {
   document.addEventListener("touchstart", e => { if (e.target.closest("#sheet") && s().scrollTop <= 0) y0 = e.touches[0].clientY; else y0 = null; }, { passive: true });
   document.addEventListener("touchend", e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 110) closeSheet(); y0 = null; }, { passive: true });
 })();
+
+/* ---------- 自己新增的充電站（只存在本機） ---------- */
+const myStations = () => store.get("mine", []).map(x => finish({ ...x, conns: x.conns.map(c => ({ ...c })), src: "my", pay: [], photos: [], live: null }));
+const myNear = (c, r) => myStations().filter(x => meters(c, x) <= r);
+function saveMy(list) {
+  store.set("mine", list.map(({ id, name, lat, lng, company, addr, hours, rate, note, conns }) => ({ id, name, lat, lng, company, addr, hours, rate, note, conns })));
+  if (state.center) { state.all = state.all.filter(x => x.src !== "my").concat(myNear(state.center, state.fetchR || state.radius)); state.all.forEach(x => x.d = meters(state.center, x)); }
+  render(true); if (state.tab === "More") renderMore();
+}
+// 第一步：在地圖上把十字對準充電站
+function startAddMy(at) {
+  closeSheet(); switchTab("Map");
+  setTimeout(() => {
+    if (at) map.setView([at.lat, at.lng], 18);
+    else if (map.getZoom() < 17) map.setZoom(17);
+    $("#vMap").classList.add("picking");
+    $("#pickBar")?.remove();
+    $("#vMap").insertAdjacentHTML("beforeend", `<div class="crosshair" id="crosshair"></div><div class="pickbar" id="pickBar"><div>移動地圖，讓十字對準充電站的位置</div><div class="btns"><button class="btn" id="pkNo">取消</button><button class="btn pri" id="pkOk">就是這裡</button></div></div>`);
+    const end = () => { $("#vMap").classList.remove("picking"); $("#pickBar")?.remove(); $("#crosshair")?.remove(); };
+    $("#pkNo").onclick = end;
+    $("#pkOk").onclick = () => { const c = map.getCenter(); end(); openMyForm({ lat: c.lat, lng: c.lng }); };
+  }, 120);
+}
+// 第二步：填資料
+function openMyForm(x) {
+  const old = x.id ? x : null;
+  const kwOf = (t, dc) => old?.conns.find(c => c.t === t && c.dc === dc);
+  const rowsHTML = CT_ORDER.flatMap(t => [true, false].filter(dc => CT[t].dc == null || CT[t].dc === dc).map(dc => {
+    const c = kwOf(t, dc);
+    return `<div class="myconn" data-t="${t}" data-dc="${dc}"><label class="switch" style="margin:0"><span>${dc ? "快充" : "慢充"} ${esc(CT[t].n)}</span><input type="checkbox" ${c ? "checked" : ""}></label>
+      <div class="mykw"><input type="number" inputmode="decimal" min="1" max="1000" placeholder="kW" value="${c?.kw || ""}" aria-label="${esc(CT[t].n)} 功率 kW"><span>kW ×</span><input type="number" inputmode="numeric" min="1" max="99" value="${c?.n || 1}" aria-label="${esc(CT[t].n)} 槍數"><span>槍</span></div></div>`;
+  })).join("");
+  const names = [...new Set(BRANDS.map(b => b[1]))];
+  openSheet(`
+    <div class="shead"><h2>${old ? "編輯" : "新增"}充電站</h2><button class="x" data-close aria-label="關閉">${ico("x")}</button></div>
+    <p class="dim" style="margin-top:0">只存在您的手機，不會上傳。位置：${x.lat.toFixed(5)}, ${x.lng.toFixed(5)}${old ? ` <button class="btn sm" id="myMove">重新選位置</button>` : ""}</p>
+    <label class="field"><span>名稱 *</span><input id="myName" value="${esc(old?.name || "")}" placeholder="例如：EVOASIS 永康東橋八街超級綠洲"></label>
+    <label class="field"><span>營運公司</span><input id="myCo" list="myCoList" value="${esc(old?.company || "")}" placeholder="例如：EVOASIS 源點"><datalist id="myCoList">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>
+    <div class="field"><span>充電槍（勾選有的種類，功率可不填）</span>${rowsHTML}</div>
+    <label class="field"><span>地址</span><input id="myAddr" value="${esc(old?.addr || "")}"></label>
+    <label class="field"><span>營業時間</span><input id="myHours" value="${esc(old?.hours || "")}" placeholder="例如：24/7"></label>
+    <label class="field"><span>費率</span><input id="myRate" value="${esc(old?.rate || "")}"></label>
+    <label class="field"><span>備註</span><input id="myNote" value="${esc(old?.note || "")}"></label>
+    <div class="btns"><button class="btn" data-close>取消</button><button class="btn pri" id="mySave">儲存</button></div>`);
+  $("#sheet").querySelectorAll(".myconn input[type=number]").forEach(i => i.addEventListener("input", () => { i.closest(".myconn").querySelector("input[type=checkbox]").checked = true; }));
+  $("#myMove") && ($("#myMove").onclick = () => startAddMy(x));
+  $("#mySave").onclick = () => {
+    const name = $("#myName").value.trim();
+    if (!name) { $("#myName").focus(); toast("請填名稱"); return; }
+    const conns = [...$("#sheet").querySelectorAll(".myconn")].filter(r => r.querySelector("input[type=checkbox]").checked).map(r => {
+      const [kw, n] = r.querySelectorAll("input[type=number]");
+      return { t: r.dataset.t, dc: r.dataset.dc === "true", kw: parseFloat(kw.value) || null, n: Math.max(1, parseInt(n.value, 10) || 1) };
+    });
+    const v = (sel) => $(sel).value.trim();
+    const item = { id: old?.id || `my:${Date.now().toString(36)}`, name, lat: x.lat, lng: x.lng, company: v("#myCo"), addr: v("#myAddr"), hours: v("#myHours"), rate: v("#myRate"), note: v("#myNote"), conns };
+    const list = store.get("mine", []).filter(y => y.id !== item.id); list.push(item);
+    saveMy(list); closeSheet(); toast(old ? "已更新" : "已新增"); setTimeout(() => openDetail(item.id), 300);
+  };
+}
 
 /* ---------- 地圖 ---------- */
 let layer = null, meMarker = null, destMarker = null, routeLine = null, mapMovedAt = null;
@@ -1234,7 +1300,7 @@ async function runRoute() {
       tdxs = await fetchTDXFor([...codes], s => s.y > box.s && s.y < box.n && s.x > box.w && s.x < box.e && near({ lat: s.y, lng: s.x }).d <= corridor);
     }
     const seen = new Set();
-    const all = merge(osm.filter(o => !seen.has(o.id) && seen.add(o.id)), tdxs);
+    const all = merge(osm.filter(o => !seen.has(o.id) && seen.add(o.id)), tdxs).concat(myStations().filter(x => near(x).d <= corridor));
     for (const x of all) { const n = near(x); x.off = n.d; x.along = n.along; x.d = meters(from, x); }
     state.route = { from, to, line, samples, km: rt.distance / 1000, min: rt.duration / 60, stations: all.filter(x => x.off <= corridor) };
   } catch (e) {
@@ -1300,6 +1366,7 @@ function renderCar() {
     const m = CARS.find(c => c[0] === e.target.value);
     car.name = e.target.value;
     if (m) { car.cap = m[1]; car.acKw = m[2]; car.dcKw = m[3]; $("#cCap").value = m[1]; $("#cAc").value = m[2]; $("#cDc").value = m[3]; }
+    if (m?.[4]) { car.conns = [...m[4]]; $("#cConns").querySelectorAll("button").forEach(b => { const on = car.conns.includes(b.dataset.c); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
     saveCar(); upd();
     if (m && !car.conns.length) toast("記得也選一下接頭規格喔");
   };
@@ -1400,6 +1467,9 @@ function renderMore() {
   v.innerHTML = `
     <div class="sec"><h3>★ 收藏的充電站</h3>${favs.length ? favs.map(x => `<div class="log" data-fid="${esc(x.id)}" style="cursor:pointer"><div class="grow"><b>${esc(x.name)}</b><div class="dim">${state.pos ? fmtDist(x.d) + " · " : ""}${esc(x.addr || "")}</div></div><button class="go" data-fgo="${esc(x.id)}" aria-label="導航">${ico("nav")}</button></div>`).join("") : `<div class="dim">在充電站詳細頁按「收藏」，常去的站就會出現在這裡。</div>`}</div>
 
+    <div class="sec"><h3>＋ 我新增的充電站</h3>${myStations().length ? myStations().map(x => `<div class="log" data-fid="${esc(x.id)}" style="cursor:pointer"><div class="grow"><b>${esc(x.name)}</b><div class="dim">${esc([x.company, x.addr].filter(Boolean).join(" · "))}</div></div><button class="go" data-fgo="${esc(x.id)}" aria-label="導航">${ico("nav")}</button></div>`).join("") : `<div class="dim">資料裡找不到的站（例如新開的快充站），可以自己加進來。</div>`}
+      <div class="btns" style="margin-top:10px"><button class="btn" id="sAddMy">＋ 新增充電站</button></div></div>
+
     <div class="sec"><h3>Aa 字體大小</h3>${fsPickerHTML()}<div class="preview">這是目前的字體大小，看起來舒服就可以了。</div></div>
 
     <div class="sec"><h3>顯示</h3>
@@ -1430,6 +1500,7 @@ function renderMore() {
       <li>每個站都會標出 🏢 營運公司；篩選列的「營運商」可以只看民營、公有或某一家。</li>
       <li>在「我的車」選好接頭，按 <b>🚗 適合我的車</b> 只看能用的站。</li>
       <li>地圖上長按任一點，可以找那附近的充電站。</li>
+      <li>資料裡沒有的站，按地圖右下角的 <b>＋</b> 就能自己新增。</li>
       <li>iPhone：Safari 分享 → 「加入主畫面」就能像 App 一樣使用；Android：Chrome 選單 → 「安裝應用程式」。</li>
     </ul></div>
 
@@ -1457,6 +1528,7 @@ function renderMore() {
   };
   $("#oSave").onclick = () => { const k = $("#oKey").value.trim(); k ? store.set("ocmKey", k) : store.del("ocmKey"); ocmCache.clear(); toast(k ? "已儲存，重新搜尋中" : "已移除金鑰"); load({ keepRadius: true }); };
   $("#sGuide").onclick = () => onboarding();
+  $("#sAddMy").onclick = () => startAddMy();
   $("#sReset").onclick = () => {
     if (!confirm("清除我的車、收藏、充電紀錄、金鑰等所有資料？")) return;
     Object.keys(localStorage).filter(k => k.startsWith("ev_")).forEach(k => localStorage.removeItem(k));
@@ -1549,6 +1621,7 @@ function init() {
   $("#locBtn").onclick = () => state.locErr ? openLocHelp() : state.dest ? clearDest() : locate(true);
   $("#destClear").onclick = clearDest;
   $("#scrim").onclick = closeSheet;
+  $("#fabAdd").onclick = () => startAddMy();
   $("#fabMe").onclick = () => { if (state.mapRoute) { state.mapRoute = false; } if (state.dest) clearDest(); if (state.pos) map.setView([state.pos.lat, state.pos.lng], 15); locate(true); };
   $("#searchHere").onclick = () => { const c = map.getCenter(); setDest({ lat: c.lat, lng: c.lng, name: "地圖上的這個區域" }); };
   attachSuggest($("#q"), $("#sugg"), p => setDest(p));
