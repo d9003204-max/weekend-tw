@@ -2,9 +2,10 @@
  * 資料：OpenStreetMap（Overpass API，全球可用）＋ 交通部 TDX 即時剩餘車位（台灣各縣市，選用）
  * 純前端、無後端；個人資料（收藏、停車位置、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const RELEASED = "2026-12-07";
 const CHANGELOG = [
+  ["1.3.1", "2026-12-08", "修正：移動到不同地區時停車場清單不會更新。改為與上次搜尋地點比較，走超過約 200～600 m 自動重新搜尋，小幅移動也即時更新距離與排序；從背景回到 App 會重新定位；自動擴大的範圍不再帶到下一個地區；地址隨移動更新"],
   ["1.3.0", "2026-12-07", "開啟 App 自動定位，每次開啟最多只要求一次定位（重新定位、記錄停車都沿用）；手機設定為每次詢問時，提示如何改成「允許」；設定頁新增定位狀態"],
   ["1.2.1", "2026-12-07", "圖示檔案改名，讓 iPhone 與瀏覽器一定會抓到新圖示"],
   ["1.2.0", "2026-12-07", "改為清爽的薄荷綠淺色配色、文字對比更清楚；新圖示；調整字體大小時版面不會跑掉（大字體在小螢幕上卡片自動改為上下排列）"],
@@ -91,7 +92,7 @@ const settings = Object.assign({ theme: "auto", fs: "m", nav: "google", drive: t
 const state = {
   pos: null, posReal: false, acc: 0, posTime: 0, addr: "", locErr: "",
   dest: null,                         // {lat,lng,name} 目的地模式
-  veh: store.get("veh", "car"), radius: settings.radius, sort: store.get("sort", "dist"),
+  veh: store.get("veh", "car"), radius: settings.radius, userRadius: settings.radius, sort: store.get("sort", "dist"),
   filters: new Set(store.get("filters", [])),
   osm: [], tdx: [], all: [], shown: [], usedRadius: 0, loading: false, loadedAt: 0, center: null, err: "",
   drive: new Map(), driveFor: "", more: 0,
@@ -101,18 +102,40 @@ const center = () => state.dest || state.pos || DEFAULT_POS;
 
 /* ---------- 定位 ---------- */
 let watchId = null;
+let geoAt = null;          // 上次查地址的位置
 function gotPos(p, manual) {
   const np = { lat: p.coords.latitude, lng: p.coords.longitude };
-  const moved = !state.posReal || meters(state.pos, np);
+  const first = !state.posReal;
   state.pos = np; state.posReal = true; state.acc = p.coords.accuracy; state.posTime = Date.now(); state.locErr = "";
   store.set("lastPos", { ...np, t: state.posTime });
   $("#loc").className = "loc";
   showLoc();
   updateMeOnMap();
-  if (!state.dest && (manual || moved === true || moved > Math.max(150, state.radius * 0.3))) load();
-  if (moved === true || moved > 80) reverseGeocode(np);
+  if (!state.dest) {
+    if (manual || first || needReload(np)) load();
+    else followPos(np);
+  }
+  if (first || manual || !geoAt || meters(geoAt, np) > 60) reverseGeocode(np);
   if (state.tab === "Car") renderCar();
   if (manual) toast("已更新目前位置");
+}
+// 離上次搜尋中心多遠就重新搜尋：已抓的資料範圍（fetchR）還涵蓋目前搜尋圈就不必重抓，最多走 600 m 一定重抓
+function needReload(np) {
+  const lc = state.loadCenter; if (!lc) return true;
+  const slack = Math.max(0, (state.fetchR || state.radius) - state.radius);
+  return meters(lc, np) > Math.min(600, Math.max(200, slack * 0.8)) || Date.now() - state.loadedAt > 15 * 60e3;
+}
+// 小幅移動：以目前位置重算距離與排序（不重新下載），最多每 3 秒重畫一次
+let followTimer = null;
+function followPos(np) {
+  if (followTimer) return;
+  followTimer = setTimeout(() => {
+    followTimer = null;
+    if (state.dest || state.loading || !state.pos) return;
+    state.center = { ...state.pos };
+    state.all.forEach(x => x.d = meters(state.center, x));
+    render(true);
+  }, state.all.length ? 600 : 0);
 }
 let lastFix = null, lastFixAt = 0, fixWaiters = [], manualPending = false;
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -150,6 +173,14 @@ async function locate(manual) {
   if (!manual) return;
   const p = await freshFix(8000, 6000);
   if (p) gotPos(p, true); else locFail("timeout");
+}
+// 回到前景：重新啟動定位監聽（背景時 iPhone 會暫停定位），拿到新位置後由 gotPos 判斷是否換了地區
+function resumeLocate() {
+  if (!("geolocation" in navigator) || state.perm === "denied" || state.locErr === "denied") return;
+  if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  $("#loc").className = "loc wait";
+  startWatch();
+  setTimeout(() => { if ($("#loc").className === "loc wait" && state.posReal) $("#loc").className = "loc"; }, 15000);
 }
 // 查詢權限狀態（不會跳出詢問）：已允許就直接定位；每次都會詢問的 iPhone，提示改成「允許」
 async function checkPerm() {
@@ -193,7 +224,7 @@ async function reverseGeocode(p) {
   const key = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
   const cache = store.get("geoCache", {});
   try {
-    if (cache[key]) { state.addr = cache[key]; }
+    if (cache[key]) { state.addr = cache[key]; geoAt = { ...p }; }
     else {
       let a = "";
       try {
@@ -205,7 +236,7 @@ async function reverseGeocode(p) {
         a = [pr.city || pr.county, pr.district, pr.street || pr.name, pr.housenumber ? pr.housenumber + (/^\d+$/.test(pr.housenumber) ? "號" : "") : ""].filter(Boolean).join("");
       }
       if (a) {
-        state.addr = a; cache[key] = a;
+        state.addr = a; cache[key] = a; geoAt = { ...p };
         const ks = Object.keys(cache); if (ks.length > 60) delete cache[ks[0]];
         store.set("geoCache", cache);
       }
@@ -480,7 +511,8 @@ async function load(opts = {}) {
   const seq = ++loadSeq;
   const c = { ...center() };
   const ev = state.filters.has("ev") && state.veh === "car";
-  state.loading = true; state.err = ""; state.center = c; state.more = 0;
+  state.radius = state.userRadius; state.autoExpanded = false; syncControls();
+  state.loading = true; state.err = ""; state.center = c; state.loadCenter = { ...c }; state.more = 0;
   if (!opts.quiet) { renderList(); setStatus(); }
   let fetchR = Math.max(state.radius, 1000);
   let osm = [], tdxItems = [], osmErr = null;
@@ -819,7 +851,7 @@ function initMap() {
   map.on("moveend", () => {
     if (!state.center) return;
     const mc = map.getCenter();
-    const far = meters(state.center, { lat: mc.lat, lng: mc.lng }) > Math.max(250, state.radius * 0.45);
+    const far = meters(state.center, { lat: mc.lat, lng: mc.lng }) > Math.max(200, state.radius * 0.35);
     $("#searchHere").hidden = !far;
   });
   map.on("contextmenu", e => setDest({ lat: e.latlng.lat, lng: e.latlng.lng, name: "地圖上選的位置" }, true));
@@ -928,12 +960,12 @@ function setDest(d, fromMap) {
   }
   $("#dest").hidden = false; $("#destName").textContent = d.name;
   $("#destClear").textContent = state.pos ? "回到我附近" : "清除";
-  state.radius = settings.radius; state.autoExpanded = false; syncControls();
+  state.radius = state.userRadius = settings.radius; state.autoExpanded = false; syncControls();
   load();
   if (state.tab !== "Map" && state.tab !== "List") switchTab("List");
 }
 function clearDest() {
-  state.dest = null; $("#dest").hidden = true; state.radius = settings.radius; state.autoExpanded = false; syncControls();
+  state.dest = null; $("#dest").hidden = true; state.radius = state.userRadius = settings.radius; state.autoExpanded = false; syncControls();
   load();
 }
 
@@ -1212,8 +1244,9 @@ function syncControls() {
 }
 function saveFilters() { store.set("filters", [...state.filters]); }
 function setRadius(r) {
-  state.radius = r; state.autoExpanded = false; syncControls();
-  if (r <= (state.fetchR || 0) && state.center && meters(state.center, center()) < 30) { state.all.forEach(x => x.d = meters(state.center, x)); render(); }
+  state.radius = state.userRadius = r; state.autoExpanded = false; syncControls();
+  const c = center();
+  if (state.loadCenter && meters(state.loadCenter, c) + r <= (state.fetchR || 0)) { state.center = { ...c }; state.all.forEach(x => x.d = meters(c, x)); render(); }
   else load();
 }
 
@@ -1226,7 +1259,7 @@ function init() {
   const lp = store.get("lastPos", null);
   if (lp) state.pos = { lat: lp.lat, lng: lp.lng };
   if (last && last.veh === state.veh && Date.now() - last.t < 7 * 86400e3) {
-    state.center = last.c; state.all = last.all.map(x => ({ ...x, d: meters(last.c, x), av: Date.now() - last.t < 10 * 60e3 ? x.av : null })); state.loadedAt = last.t; state.fetchR = last.fetchR;
+    state.center = last.c; state.loadCenter = { ...last.c }; state.loadedAt = 0; state.all = last.all.map(x => ({ ...x, d: meters(last.c, x), av: Date.now() - last.t < 10 * 60e3 ? x.av : null })); state.loadedAt = last.t; state.fetchR = last.fetchR;
     render();
   } else renderList();
 
@@ -1276,10 +1309,14 @@ function init() {
   window.addEventListener("online", () => { $("#offline").hidden = true; if (state.err) load(); });
   window.addEventListener("offline", () => { $("#offline").hidden = false; });
   $("#offline").hidden = navigator.onLine;
+  let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 20e3) resumeLocate();
     if (!document.hidden && state.loadedAt && Date.now() - state.loadedAt > 60e3) refreshAvail();
     if (!document.hidden && state.tab === "Car") renderCar();
   });
+  window.addEventListener("pageshow", e => { if (e.persisted) resumeLocate(); });
   setInterval(refreshAvail, 60e3);
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
   $("#carDot").hidden = !store.get("car", null);
