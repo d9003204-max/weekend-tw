@@ -9,7 +9,6 @@
 - `manifest.webmanifest`、`sw.js`、`icons/`：PWA 設定與離線快取
 - `carcamp/`：車泊地圖（獨立 PWA）
 - `parking/`：找車位（附近停車場、即時剩餘車位、記住停車位置；獨立 PWA，說明見 `parking/README.md`）
-- `almanac/`：農民曆（每日宜忌與吉凶評分、沖煞、彭祖百忌、胎神、吉神方位、十二時辰吉凶、月曆、擇日；字體五段可調；完全離線推算；獨立 PWA，說明見 `almanac/README.md`）
 
 ## 每期資料格式
 ```json
