@@ -91,7 +91,7 @@ def tdx_get(tok, path):
     url = f"{TDX}/api/basic/v1/EV/{path}?%24format=JSON"
     for attempt in range(3):
         try:
-            return get_json(url, headers={"authorization": "Bearer " + tok}, timeout=120)
+            return get_json(url, headers={"authorization": "Bearer " + tok} if tok else {}, timeout=120)
         except urllib.error.HTTPError as e:
             if e.code == 429:
                 time.sleep(10 * (attempt + 1)); continue
@@ -179,14 +179,20 @@ def main():
     except Exception as e:
         print("TDX 金鑰驗證失敗：", e, flush=True)
     if not tok:
-        print("未設定 TDX_CLIENT_ID／TDX_CLIENT_SECRET，略過 TDX", flush=True)
-        return
+        print("未設定 TDX_CLIENT_ID／TDX_CLIENT_SECRET，改用未登入查詢（次數有限，可能失敗）", flush=True)
+    fails = 0
     for code in CITIES:
         try:
             rec = build_tdx_city(tok, code)
             if rec["stations"]:
                 write(os.path.join(HERE, "tdx", f"{code}.json"), rec)
             print(f"TDX {code}：{len(rec['stations'])} 站、{len(rec['conns'])} 槍", flush=True)
+        except urllib.error.HTTPError as e:
+            print(f"TDX {code} 失敗：HTTP {e.code}", flush=True)
+            fails += 1
+            if not tok and e.code in (401, 403, 429) and fails >= 2:
+                print("未登入查詢被拒，請在 repo Secrets 設定 TDX 金鑰", flush=True)
+                break
         except Exception as e:
             print(f"TDX {code} 失敗：{e}", flush=True)
         time.sleep(1)

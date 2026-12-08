@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 const RELEASED = "2026-12-08";
 const CHANGELOG = [
+  ["1.2.1", "2026-12-08", "排除 Gogoro 換電站、電動機車與手機充電站；新增區快充、恰吉先生、星舟快充、BEGIN 等業者名稱；台灣充電站資料主要來自 TDX，未設定金鑰時提示更明顯"],
   ["1.2.0", "2026-12-08", "修正有時查不到充電站：OpenStreetMap 改為同時向多個伺服器查詢、取最快回應，並支援網站內建的全台充電站資料；「適合我的車」不再隱藏沒有註明接頭的站；查不到時顯示是哪個資料來源出問題"],
   ["1.1.0", "2026-12-08", "民間業者的充電站一併列出並標註營運公司（Tesla、EVOASIS 源點、U-POWER、YES!來電、iCharging 等）；新增「營運商」篩選（可只看民營、公有或某一家）；可選用 Open Charge Map 補充更多民間充電站"],
   ["1.0.0", "2026-12-08", "第一版：開啟即定位、附近充電站依距離排序、TDX 即時空槍數、快充／慢充與接頭篩選、「適合我的車」、地圖、目的地搜尋、沿途充電站、充電時間與費用試算、充電紀錄與每月統計、收藏、字體五段可調、高對比、深色模式"],
@@ -91,13 +92,16 @@ const TDX_CT = { 1: "ccs1", 2: "ccs2", 3: "chademo", 4: "tpc", 5: "j1772", 6: "t
 /* 營運公司：依站名、品牌欄位、營運商 App／網站連結辨識（依序比對，先比對充電網路，再比對車廠與加油站） */
 const BRANDS = [
   [/tesla|特斯拉/i, "Tesla 特斯拉"], [/evoasis|源點/i, "EVOASIS 源點"], [/u-?power/i, "U-POWER"], [/yes!?\s*來電/i, "YES!來電"],
-  [/icharging|旭電馳/i, "iCharging 旭電馳"], [/evalue|拓連/i, "EVALUE 拓連"], [/noodoe/i, "Noodoe"], [/chargepoint/i, "ChargePoint"],
+  [/icharging|旭電馳/i, "iCharging 旭電馳"], [/裕隆電能源/, "YES!來電"], [/區快充/, "區快充"], [/恰吉先生|mr\.?\s*charger/i, "恰吉先生"],
+  [/星舟快充/, "星舟快充"], [/星洲快充/, "星洲快充"], [/\bbegin\b/i, "BEGIN"], [/city\s*charging/i, "City Charging"], [/特爾電力|\btail\b/i, "TAIL 特爾電力"],
+  [/power\s*express|全國特急電/i, "Power Express 全國特急電"], [/evrun/i, "EVRun"], [/士林電機/, "士林電機"], [/遠傳|far\s*eastone/i, "遠傳電信"], [/evalue|拓連/i, "EVALUE 拓連"], [/noodoe/i, "Noodoe"], [/chargepoint/i, "ChargePoint"],
   [/shell\s*recharge/i, "Shell Recharge"], [/ionna/i, "IONNA"], [/華城/, "華城電機"], [/台達|delta\s*electronics/i, "台達電"],
   [/porsche|保時捷/i, "Porsche 保時捷"], [/\bbmw\b|寶馬/i, "BMW"], [/mercedes|benz|賓士/i, "Mercedes-Benz 賓士"], [/\baudi\b|奧迪/i, "Audi 奧迪"],
   [/volvo|富豪汽車/i, "Volvo"], [/hyundai|現代汽車/i, "Hyundai 現代"], [/\bkia\b|起亞/i, "Kia 起亞"], [/luxgen|納智捷/i, "Luxgen 納智捷"],
   [/lexus|凌志/i, "Lexus"], [/toyota|豐田/i, "Toyota 豐田"], [/nissan|日產/i, "Nissan 日產"], [/\bmg\s*(汽車|motor)|名爵/i, "MG"],
   [/中油|cpc\s*corp/i, "台灣中油"], [/台塑/, "台塑石化"], [/台電|taipower/i, "台電"],
 ];
+const NOT_CAR = /gogoro|gostation|睿能|電池交換|換電|battery\s*swap|ionex|光陽|kymco|ez\s*swap|電動機車|機車充電|手機充電|mobile\s*phone|e-?bike|自行車|腳踏車|youbike/i;
 function brandOf(...texts) {
   const t = texts.filter(Boolean).join(" ");
   if (!t) return "";
@@ -400,7 +404,8 @@ function osmItem(e) {
   const t = e.tags || {};
   const lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
   if (lat == null) return null;
-  // 排除只給機車、自行車的充電站（電池交換站等）
+  // 排除只給機車、自行車的充電站（電池交換站等）與手機充電站
+  if (NOT_CAR.test([t.name, t.brand, t.operator, t.network, t.description].filter(Boolean).join(" ")) && !Object.keys(t).some(k => /^socket:(type1|type2|chademo|tesla|nacs)/.test(k))) return null;
   if (t.motorcar === "no" || ((t.scooter === "yes" || t.bicycle === "yes" || t.motorcycle === "yes") && t.motorcar !== "yes" && !Object.keys(t).some(k => /^socket:(type1|type2|chademo|tesla|nacs)/.test(k)))) return null;
   const conns = [];
   for (const k of Object.keys(t)) {
@@ -767,7 +772,7 @@ function renderList() {
   if (state.err) notes.push(`<div class="note warn">${ico("info")}<div>${esc(state.err)}</div><div class="acts"><button class="btn sm" data-act="retry">重試</button></div></div>`);
   if (state.autoExpanded) notes.push(`<div class="note">${ico("info")}<div>原本範圍內充電站太少，已自動擴大到 ${fmtDist(state.radius)}。</div></div>`);
   if ((tdx.status === "nokey" || (tdx.status === "err" && !tdxKeys())) && inTaiwan(center()) && !store.get("hideTdxTip", false))
-    notes.push(`<div class="note">${ico("key")}<div>想看<b>即時空槍數</b>？到「更多」填入免費的 TDX 金鑰（約 3 分鐘申請）。</div><div class="acts"><button class="btn sm pri" data-act="tdx">去設定</button><button class="btn sm" data-act="hidetdx">不再顯示</button></div></div>`);
+    notes.push(`<div class="note warn">${ico("key")}<div><b>台灣大部分充電站資料來自交通部 TDX。</b>到「更多」填入免費的 TDX 金鑰（約 3 分鐘申請），就能看到更多充電站與即時空槍數。</div><div class="acts"><button class="btn sm pri" data-act="tdx">去設定</button><button class="btn sm" data-act="hidetdx">不再顯示</button></div></div>`);
   if (!list.length && !state.loading) {
     const hidden = state.all.filter(x => x.d <= state.radius).length;
     const opName = state.op === "_private" ? "民營" : state.op === "_public" ? "公有" : state.op;
