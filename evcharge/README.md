@@ -1,4 +1,4 @@
-# 找充電 v1.2.1
+# 找充電 v1.2.2
 
 電動車充電站 PWA：開啟即定位，列出附近充電站並**依距離由近到遠排序**，顯示即時可用的充電槍數。iPhone Safari「加入主畫面」即可當 App 使用。純前端，不需要後端或帳號。
 
@@ -23,7 +23,7 @@
 ## 資料來源
 | 用途 | 服務 | 備註 |
 |---|---|---|
-| 充電站、充電槍、即時狀態（台灣） | 交通部 TDX `/api/basic/v1/EV/{Station,Connector,ConnectorLiveStatus}/City/{縣市}`、`…/Freeway/ServiceArea` | 在「更多」填入免費的 Client Id／Secret；同網站的「找車位」已設定金鑰時自動沿用；未填時嘗試未登入查詢（次數有限） |
+| 充電站、充電槍、即時狀態（台灣） | 交通部 TDX `/api/basic/v1/EV/{Station,Connector,ConnectorLiveStatus}/City/{縣市}`、`…/Freeway/ServiceArea` | 在「更多」填入 TDX「基礎會員」（免費，每支金鑰每分鐘 5 次，App 與整理程式會自動控制頻率）的 Client Id／Secret；同網站的「找車位」已設定金鑰時自動沿用；未填時嘗試未登入查詢（次數有限） |
 | 充電站位置與接頭（全球） | OpenStreetMap（Overpass API，4 個鏡像自動切換） | 免金鑰，補足 TDX 沒有的站 |
 | 民間充電站（選用） | Open Charge Map API | 在「更多」填入免費 API Key 才會查詢；收錄較多民間充電網路，CC BY 4.0 |
 | 地址反查、地點搜尋 | Nominatim、Photon | |

@@ -87,14 +87,22 @@ def tdx_token():
     return j["access_token"]
 
 
+# TDX 基礎會員（免費）每支金鑰每分鐘最多 5 次：每次呼叫間隔 13 秒
+_last_call = [0.0]
+
+
 def tdx_get(tok, path):
     url = f"{TDX}/api/basic/v1/EV/{path}?%24format=JSON"
     for attempt in range(3):
+        wait = _last_call[0] + 13 - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.time()
         try:
             return get_json(url, headers={"authorization": "Bearer " + tok} if tok else {}, timeout=120)
         except urllib.error.HTTPError as e:
             if e.code == 429:
-                time.sleep(10 * (attempt + 1)); continue
+                time.sleep(61); continue
             raise
     raise RuntimeError("TDX 429")
 
@@ -195,7 +203,6 @@ def main():
                 break
         except Exception as e:
             print(f"TDX {code} 失敗：{e}", flush=True)
-        time.sleep(1)
 
 
 if __name__ == "__main__":

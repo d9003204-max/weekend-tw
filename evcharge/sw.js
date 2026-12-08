@@ -3,7 +3,7 @@
 // - 地圖圖磚：快取優先，最多保留 TILE_MAX 張
 // - 充電站資料、即時狀態：不經過快取，一律即時查詢
 // - 新版本：先下載好，等使用者按「立即更新」才切換（頁面送 SKIP_WAITING）
-const VERSION = "1.2.1";
+const VERSION = "1.2.2";
 const CACHE = "evcharge-" + VERSION;
 const TILES = "evcharge-tiles";
 const TILE_MAX = 500;

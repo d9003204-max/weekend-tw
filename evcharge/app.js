@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.2.1";
+const VERSION = "1.2.2";
 const RELEASED = "2026-12-08";
 const CHANGELOG = [
+  ["1.2.2", "2026-12-08", "配合 TDX 免費會員每分鐘 5 次的限制，自動控制查詢頻率；先顯示其他來源的結果，TDX 查完再補上"],
   ["1.2.1", "2026-12-08", "排除 Gogoro 換電站、電動機車與手機充電站；新增區快充、恰吉先生、星舟快充、BEGIN 等業者名稱；台灣充電站資料主要來自 TDX，未設定金鑰時提示更明顯"],
   ["1.2.0", "2026-12-08", "修正有時查不到充電站：OpenStreetMap 改為同時向多個伺服器查詢、取最快回應，並支援網站內建的全台充電站資料；「適合我的車」不再隱藏沒有註明接頭的站；查不到時顯示是哪個資料來源出問題"],
   ["1.1.0", "2026-12-08", "民間業者的充電站一併列出並標註營運公司（Tesla、EVOASIS 源點、U-POWER、YES!來電、iCharging 等）；新增「營運商」篩選（可只看民營、公有或某一家）；可選用 Open Charge Map 補充更多民間充電站"],
@@ -469,7 +470,18 @@ async function tdxToken(force) {
   store.set("tdxTok", { v: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, id: k.id });
   return j.access_token;
 }
+// TDX 基礎會員（免費）每支金鑰每分鐘最多 5 次：超過就排隊等待（找車位共用同一組金鑰時也一起計算）
+const TDX_PER_MIN = 5;
+async function tdxSlot() {
+  for (;;) {
+    let calls = [];
+    try { calls = JSON.parse(localStorage.getItem("tdx_calls") || "[]").filter(t => Date.now() - t < 61e3); } catch {}
+    if (calls.length < TDX_PER_MIN) { calls.push(Date.now()); localStorage.setItem("tdx_calls", JSON.stringify(calls)); return; }
+    await new Promise(r => setTimeout(r, calls[0] + 61e3 - Date.now() + 200));
+  }
+}
 async function tdxGet(path) {
+  await tdxSlot();
   let tok = null;
   try { tok = await tdxToken(); } catch { const er = new Error("auth"); er.auth = true; throw er; }
   const go = t => fetchJSON(`${TDX}/api/basic/v1/EV/${path}${path.includes("?") ? "&" : "?"}%24format=JSON`, { headers: t ? { authorization: "Bearer " + t } : {} }, 30000);
@@ -498,29 +510,38 @@ async function tdxBase(code) {
     fw: txt(s.Location?.Freeway?.FreewayName || s.Location?.Freeway), oid: s.OperatorID || "",
   })).filter(s => s.y && s.x);
   // 每支充電槍的功率（PowerRating 例如「7KW」）與所屬站點，用來對應即時狀態
-  let conns = {};
-  try {
-    const cj = await tdxGet(`Connector/${tdxPath(code)}`);
-    for (const c of arrOf(cj, "Connectors")) {
-      if (!c.ConnectorID) continue;
-      conns[c.ConnectorID] = [c.StationID, c.Type, c.Power, parseFloat(String(c.PowerRating || "").replace(/[^\d.]/g, "")) || null];
-      // 營運商 App／網站連結，用來辨識是哪家公司
-      const url = [c.WebURL, c.iOSURL, c.AndroidURL].map(txt).find(u => /^https?:/.test(u));
-      if (url) { const st = stations.find(s => s.i === c.StationID && !s.ur); if (st) st.ur = url; }
-    }
-  } catch {}
-  const rec = { t: Date.now(), stations, conns };
+  const rec = { t: Date.now(), stations, conns: {} };
   tdx.base[code] = rec;
+  saveBase(code, rec);
+  return rec;
+}
+function saveBase(code, rec) {
   if (!store.set("tdxB2_" + code, rec)) {
     Object.keys(localStorage).filter(k => k.startsWith("ev_tdxB")).forEach(k => localStorage.removeItem(k));
     store.set("tdxB2_" + code, rec);
   }
-  return rec;
+}
+// 充電槍清單（功率、營運商連結、對應即時狀態）：網站內建資料已包含；即時查詢時只在附近有站才查，節省免費會員每分鐘 5 次的額度
+async function tdxConns(code) {
+  const rec = tdx.base[code];
+  if (!rec || rec.cx || Object.keys(rec.conns || {}).length) return;
+  rec.cx = true;
+  try {
+    const cj = await tdxGet(`Connector/${tdxPath(code)}`);
+    for (const c of arrOf(cj, "Connectors")) {
+      if (!c.ConnectorID) continue;
+      rec.conns[c.ConnectorID] = [c.StationID, c.Type, c.Power, parseFloat(String(c.PowerRating || "").replace(/[^\d.]/g, "")) || null];
+      const url = [c.WebURL, c.iOSURL, c.AndroidURL].map(txt).find(u => /^https?:/.test(u));
+      if (url) { const st = rec.stations.find(s => s.i === c.StationID && !s.ur); if (st) st.ur = url; }
+    }
+    saveBase(code, rec);
+  } catch { rec.cx = false; }
 }
 // 即時充電槍狀態：1 閒置、2 使用中、3 故障
 async function tdxLive(code, force) {
   const mem = tdx.live[code];
   if (!force && mem && Date.now() - mem.t < 55e3) return mem.map;
+  if (force && mem && Date.now() - mem.t < 50e3) return mem.map;
   const j = await tdxGet(`ConnectorLiveStatus/${tdxPath(code)}`);
   const base = tdx.base[code];
   const map = {};
@@ -565,7 +586,7 @@ async function fetchTDXFor(codes, keep) {
       const base = await tdxBase(code);
       const near = base.stations.filter(keep);
       let live = {};
-      if (near.length) { try { live = await tdxLive(code); } catch (e) { lastErr = e; } }
+      if (near.length) { await tdxConns(code); try { live = await tdxLive(code); } catch (e) { lastErr = e; } }
       for (const s of near) out.push(tdxItem(s, code, live[s.i]));
       ok++;
     } catch (e) { lastErr = e; }
@@ -632,9 +653,21 @@ async function load(opts = {}) {
   state.loading = true; state.err = ""; state.center = c; state.more = 0;
   render();
   const r = state.radius;
-  const [o, t, oc] = await Promise.allSettled([fetchOSM(c, r), fetchTDX(c, r), fetchOCM(c, r)]);
+  const tdxP = fetchTDX(c, r);
+  const [o, oc] = await Promise.allSettled([fetchOSM(c, r), fetchOCM(c, r)]);
   if (seq !== loadSeq) return;
-  const osm = o.status === "fulfilled" ? o.value : [], tdxs = t.status === "fulfilled" ? t.value : [], ocm = oc.status === "fulfilled" ? oc.value : [];
+  const osm = o.status === "fulfilled" ? o.value : [], ocm = oc.status === "fulfilled" ? oc.value : [];
+  // 先顯示 OpenStreetMap／Open Charge Map 的結果，TDX（可能因每分鐘次數限制要排隊）回來再補上
+  let tdxDone = false;
+  setTimeout(() => {
+    if (tdxDone || seq !== loadSeq) return;
+    state.all = merge(osm, [], ocm); state.all.forEach(x => x.d = meters(c, x));
+    state.loading = false; state.tdxPending = true; render();
+  }, 1500);
+  const t = await Promise.allSettled([tdxP]).then(a => a[0]);
+  tdxDone = true; state.tdxPending = false;
+  if (seq !== loadSeq) return;
+  const tdxs = t.status === "fulfilled" ? t.value : [];
   state.ocmErr = oc.status === "rejected";
   state.osmErr = o.status === "rejected";
   if (o.status === "rejected" && !tdxs.length && !ocm.length) state.err = navigator.onLine ? "充電站資料暫時連不上（OpenStreetMap 伺服器忙碌" + (tdx.status === "ok" ? "" : "，TDX 也" + (tdxKeys() ? "連不上" : "需要金鑰")) + "），請稍後按「重試」" : "目前離線，無法查詢";
@@ -811,6 +844,7 @@ function bindActs(root) {
 function setStatus() {
   const s = $("#status");
   if (state.loading) { s.textContent = `搜尋${state.dest ? "目的地" : ""}附近的充電站…`; return; }
+  if (state.tdxPending) { s.innerHTML = `<b>${state.shown.length}</b> 站 · 正在向交通部 TDX 查詢更多充電站…`; return; }
   const list = state.shown;
   const free = list.reduce((a, x) => a + (liveOf(x)?.free || 0), 0), live = list.filter(x => x.live).length;
   const parts = [`<b>${list.length}</b> 站`, `${fmtDist(state.radius)} 內`];
@@ -1370,7 +1404,7 @@ function renderMore() {
     </div>
 
     <div class="sec" id="tdxSec"><h3>${ico("key")} 即時空槍數（TDX 金鑰）</h3>
-      <p class="dim" style="margin-top:0">交通部 TDX 提供台灣各縣市與國道服務區充電樁的即時狀態。免費申請會員後，在「會員中心 → 資料服務 → API 金鑰」取得 Client Id 與 Client Secret 貼到下面。${kk?.shared ? "<br><b>目前沿用「找車位」App 的金鑰。</b>" : ""}</p>
+      <p class="dim" style="margin-top:0">交通部 TDX 提供台灣各縣市與國道服務區充電樁的即時狀態。申請免費的「基礎會員」即可（不用訂閱付費方案；免費會員每分鐘可查 5 次，App 會自動控制），，在「會員中心 → 資料服務 → API 金鑰」取得 Client Id 與 Client Secret 貼到下面。${kk?.shared ? "<br><b>目前沿用「找車位」App 的金鑰。</b>" : ""}</p>
       <label class="field"><span>Client Id</span><input id="tId" value="${esc(k.id || "")}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <label class="field"><span>Client Secret</span><input id="tSec" type="password" value="${esc(k.secret || "")}" autocomplete="off"></label>
       <div class="btns"><button class="btn pri" id="tSave">儲存並測試</button><a class="btn" href="https://tdx.transportdata.tw/register" target="_blank" rel="noopener">申請會員</a></div>
