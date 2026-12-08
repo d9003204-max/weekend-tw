@@ -321,9 +321,20 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     $("#eyebrow").textContent = (iss.weekOf || "") + " 出刊 · 每週五 18:00 更新";
     $("#sub").textContent = iss.range ? (iss.range + " 的活動，依城市分類，附推薦理由。") : "本週活動，依城市分類。";
 
+    // Events that have already ended are dropped from every list; undated ones stay.
+    const allCities = Array.isArray(iss.cities) ? iss.cities : [];
+    let expired = 0;
+    const cities = allCities.map(c => {
+      const evs = (c.events || []).filter(e => { const ok = fits(e, "all"); if (!ok) expired++; return ok; });
+      return Object.assign({}, c, { events: evs });
+    }).filter(c => c.events.length);
+    let pickEv = null;
+    allCities.forEach(c => (c.events || []).forEach(e => { if (!pickEv && iss.pick && e.title === iss.pick.title) pickEv = e; }));
+    const pickLive = iss.pick && iss.pick.title && (pickEv ? fits(pickEv, "all") : fits({ date: iss.pick.when }, "all"));
+
     // Pick of the week
     const pk = $("#pick"); pk.replaceChildren();
-    if (iss.pick && iss.pick.title && city !== "附近"){
+    if (pickLive && city !== "附近"){
       pk.hidden = false;
       pk.append(el("span","tag","本週最推薦 · " + (iss.pick.city || "")), el("h2",null,iss.pick.title));
       if (iss.pick.when) pk.append(el("span","meta",iss.pick.when));
@@ -335,13 +346,12 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       }
     } else pk.hidden = true;
 
-    const cities = Array.isArray(iss.cities) ? iss.cities : [];
     const names = [...(canLocate ? ["附近"] : []), "全部", "已收藏", ...cities.map(c => c.name)];
     if (!names.includes(city)) city = "全部";
     const tabs = $("#tabs"); tabs.replaceChildren(); tabs.hidden = false;
     names.forEach(n => {
       const b = el("button","tab",n); b.type = "button"; b.setAttribute("aria-pressed", String(n === city));
-      let count = n === "附近" ? (here ? nearby().length + liveEvents().length : "📍")
+      let count = n === "附近" ? (here ? nearby().filter(x => fits(x.e, "all")).length + liveEvents().length : "📍")
                 : n === "全部" ? cities.reduce((a,c)=>a+(c.events||[]).length,0)
                 : n === "已收藏" ? cities.reduce((a,c)=>a+(c.events||[]).filter(e=>saved.has(key(e))).length,0)
                 : ((cities.find(c=>c.name===n)||{}).events||[]).length;
@@ -368,8 +378,10 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       list.append(el("div","note","本期沒有找到確定日期的活動：" + iss.noData.join("、") + "。"));
     }
     if (!shown){
-      list.append(el("div","note", city === "已收藏" ? "還沒有收藏的活動。點活動卡上的「☆ 想去」就會出現在這裡。" : "這個城市本週沒有整理到活動。"));
+      list.append(el("div","note", city === "已收藏" ? "還沒有收藏的活動（已結束的活動會自動移除）。點活動卡上的「☆ 想去」就會出現在這裡。"
+        : expired && !cities.length ? "這一期的活動都已經結束了，新一期每週五傍晚更新；也可以到「附近」分頁看即時藝文活動。" : "這個城市本週沒有整理到活動。"));
     }
+    if (expired && city !== "已收藏") list.append(el("div","note","已移除 " + expired + " 個已結束的活動。"));
   }
 
   // Leaflet loads only when the nearby map is first needed.
