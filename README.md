@@ -8,6 +8,7 @@
 - `data/issues/YYYY-MM-DD.json`：每一期的活動資料
 - `manifest.webmanifest`、`sw.js`、`icons/`：PWA 設定與離線快取
 - `carcamp/`：車泊地圖（獨立 PWA）
+- `evcharge/`：找充電（附近電動車充電站、即時空槍數、接頭篩選、沿途充電站、充電試算與紀錄、字體五段可調；獨立 PWA，說明見 `evcharge/README.md`）
 - `parking/`：找車位（附近停車場、即時剩餘車位、記住停車位置；獨立 PWA，說明見 `parking/README.md`）
 
 ## 每期資料格式

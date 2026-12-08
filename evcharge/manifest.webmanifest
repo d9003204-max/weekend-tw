@@ -1,0 +1,24 @@
+{
+  "name": "找充電",
+  "short_name": "找充電",
+  "description": "附近電動車充電站依距離排序，即時空槍數、接頭篩選、沿途充電站、充電試算",
+  "lang": "zh-Hant-TW",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f6fa",
+  "theme_color": "#e3f1fb",
+  "version": "1.0.0",
+  "categories": ["navigation", "travel", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "附近充電地圖", "short_name": "地圖", "url": "./?tab=map", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "沿途充電站", "short_name": "沿途", "url": "./?tab=route", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "充電試算與紀錄", "short_name": "我的車", "url": "./?tab=car", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
