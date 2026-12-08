@@ -87,14 +87,22 @@ def tdx_token():
     return j["access_token"]
 
 
+# TDX 基礎會員（免費）每支金鑰每分鐘最多 5 次：每次呼叫間隔 13 秒
+_last_call = [0.0]
+
+
 def tdx_get(tok, path):
     url = f"{TDX}/api/basic/v1/EV/{path}?%24format=JSON"
     for attempt in range(3):
+        wait = _last_call[0] + 13 - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.time()
         try:
             return get_json(url, headers={"authorization": "Bearer " + tok} if tok else {}, timeout=120)
         except urllib.error.HTTPError as e:
             if e.code == 429:
-                time.sleep(10 * (attempt + 1)); continue
+                time.sleep(61); continue
             raise
     raise RuntimeError("TDX 429")
 
@@ -110,6 +118,24 @@ def num(v):
         return None
 
 
+def addr_of(s):
+    """地址：Location.Address 可能是字串、{Zh_tw} 或拆成縣市／鄉鎮／路段的物件，都組成一行。"""
+    loc = s.get("Location") or {}
+    for v in ([loc.get("Address"), loc.get("CityRoad"), loc.get("Place")] if isinstance(loc, dict) else []) + [s.get("Address")]:
+        t = txt(v)
+        if t:
+            return t
+        if isinstance(v, dict):
+            parts = [txt(x) for x in v.values() if isinstance(x, (str, dict))]
+            t = "".join(p for p in parts if p)
+            if t:
+                return t
+    return ""
+
+
+_logged = [False]
+
+
 def build_tdx_city(tok, code):
     """與 app.js 的 tdxBase() 輸出相同格式。"""
     path = "Freeway/ServiceArea" if code == "Freeway" else f"City/{code}"
@@ -122,10 +148,13 @@ def build_tdx_city(tok, code):
         if not y or not x:
             continue
         loc = s.get("Location") or {}
+        if not _logged[0]:  # 印一筆原始資料，方便核對欄位
+            _logged[0] = True
+            print("TDX 原始站點範例：", json.dumps({k: s.get(k) for k in ("StationID", "OperatorID", "Location", "Address")}, ensure_ascii=False)[:800], flush=True)
         fw = loc.get("Freeway") if isinstance(loc, dict) else None
         stations.append({
             "i": s.get("StationID"), "n": txt(s.get("StationName")) or "充電站", "y": y, "x": x,
-            "a": txt(loc.get("Address") if isinstance(loc, dict) else "") or txt(s.get("Address")), "ds": txt(s.get("Description")),
+            "a": addr_of(s), "ds": txt(s.get("Description")),
             "op": s.get("OperationType"), "sp": s.get("Spaces"), "cp": s.get("ChargingPoints"),
             "c": [[c.get("Type"), c.get("Power"), c.get("Quantity") or 1] for c in (s.get("Connectors") or [])],
             "h": txt(s.get("ServiceTime")), "pr": txt(s.get("ParkingRate")), "cr": txt(s.get("ChargingRate")),
@@ -150,6 +179,68 @@ def build_tdx_city(tok, code):
     return {"t": int(time.time() * 1000), "stations": stations, "conns": conns}
 
 
+# ---------- 營運商名稱：TDX 的 OperatorID 是統一編號，向經濟部商工登記公示資料查公司名稱 ----------
+GCIS = "https://data.gcis.nat.gov.tw/od/data/api/"
+GCIS_APIS = [  # (資料集, 統編欄位, 名稱欄位)
+    ("5F64D864-61CB-4D0D-8AD9-492047CC1EA6", "Business_Accounting_NO", "Company_Name"),      # 公司登記基本資料
+    ("FCB90AB1-E382-45CE-8D4F-394861851E28", "Branch_Office_Business_Accounting_NO", "Branch_Office_Name"),  # 分公司登記基本資料
+    ("7E6AFA72-AD6A-46D3-8681-ED77951D912D", "President_No", "Business_Name"),               # 商業登記基本資料
+]
+
+
+_gcis = {"fail": 0, "dead": set()}
+
+
+def gcis_name(no):
+    for api, key, name in GCIS_APIS:
+        if api in _gcis["dead"]:
+            continue
+        url = GCIS + api + "?" + urllib.parse.urlencode({"$format": "json", "$filter": f"{key} eq {no}", "$skip": 0, "$top": 1})
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=8) as r:
+                raw = r.read().decode("utf-8").strip()
+            _gcis["fail"] = 0
+            if not raw:
+                continue
+            j = json.loads(raw)
+            if isinstance(j, list) and j and j[0].get(name):
+                return j[0][name].strip()
+        except Exception as e:
+            print(f"  商工登記 {no} 查詢失敗（{api[:8]}）：{e}", flush=True)
+            _gcis["fail"] += 1
+            if _gcis["fail"] >= 5:  # 連續失敗：這個資料集先不查
+                _gcis["dead"].add(api); _gcis["fail"] = 0
+                print(f"  商工登記資料集 {api[:8]} 連續失敗，本次略過", flush=True)
+        time.sleep(0.3)
+    return ""
+
+
+def build_operators(oids):
+    path = os.path.join(HERE, "operators.json")
+    known = {}
+    if os.path.exists(path):
+        try:
+            known = json.load(open(path, encoding="utf-8"))
+        except Exception:
+            known = {}
+    found = 0
+    deadline = time.time() + 8 * 60  # 最多查 8 分鐘，沒查完的下次再查
+    for no in sorted(oids):
+        if time.time() > deadline or len(_gcis["dead"]) == len(GCIS_APIS):
+            print("營運商名稱：時間到或服務無法使用，其餘下次再查", flush=True)
+            break
+        if not (len(no) == 8 and no.isdigit()) or known.get(no):
+            continue
+        n = gcis_name(no)
+        if n:
+            known[no] = n; found += 1
+            if found <= 5:
+                print(f"  {no} → {n}", flush=True)
+    write(path, dict(sorted(known.items())))
+    print(f"營運商名稱：新查到 {found} 家，共 {len(known)} 家（統編 {len(oids)} 個）", flush=True)
+
+
 def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -164,14 +255,18 @@ def main():
             prev = json.load(open(out, encoding="utf-8")).get("n", 0)
         except Exception:
             prev = 0
-    items = [x for x in (slim(e) for e in build_osm()) if x]
-    items.sort(key=lambda x: x["i"])
-    if prev and len(items) < prev * 0.8:
-        raise SystemExit(f"筆數從 {prev} 驟減到 {len(items)}，可能是查詢不完整，不更新")
-    write(out, {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(items),
-               "license": "Open Database License (ODbL) 1.0 — https://opendatacommons.org/licenses/odbl/1-0/",
-               "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright", "elements": items})
-    print(f"OSM：{len(items)} 站", flush=True)
+    # OSM 失敗或筆數驟減時沿用上次的檔案，繼續整理 TDX（兩者互不影響）
+    try:
+        items = [x for x in (slim(e) for e in build_osm()) if x]
+        items.sort(key=lambda x: x["i"])
+        if prev and len(items) < prev * 0.8:
+            raise RuntimeError(f"筆數從 {prev} 驟減到 {len(items)}，可能是查詢不完整")
+        write(out, {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(items),
+                   "license": "Open Database License (ODbL) 1.0 — https://opendatacommons.org/licenses/odbl/1-0/",
+                   "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright", "elements": items})
+        print(f"OSM：{len(items)} 站", flush=True)
+    except (Exception, SystemExit) as e:
+        print(f"OSM 本次不更新，沿用上次的資料：{e}", flush=True)
 
     tok = None
     try:
@@ -181,9 +276,11 @@ def main():
     if not tok:
         print("未設定 TDX_CLIENT_ID／TDX_CLIENT_SECRET，改用未登入查詢（次數有限，可能失敗）", flush=True)
     fails = 0
+    oids = set()
     for code in CITIES:
         try:
             rec = build_tdx_city(tok, code)
+            oids.update(s["oid"] for s in rec["stations"] if s.get("oid"))
             if rec["stations"]:
                 write(os.path.join(HERE, "tdx", f"{code}.json"), rec)
             print(f"TDX {code}：{len(rec['stations'])} 站、{len(rec['conns'])} 槍", flush=True)
@@ -195,7 +292,8 @@ def main():
                 break
         except Exception as e:
             print(f"TDX {code} 失敗：{e}", flush=True)
-        time.sleep(1)
+    if oids:
+        build_operators(oids)
 
 
 if __name__ == "__main__":
