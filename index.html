@@ -105,6 +105,12 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .fsrow .lbl{font-size:.87rem;color:var(--muted)}
 .fsbtn{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:2.6rem;height:2.4rem;padding:0 10px;cursor:pointer;line-height:1}
 .fsbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.applink{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;min-height:3rem}
+.applink img{width:40px;height:40px;border-radius:10px;flex:none}
+.applink b{display:block;font-size:1rem}
+.applink small{display:block;color:var(--muted);font-size:.8rem;line-height:1.4}
+.applink .go{margin-left:auto;color:var(--muted);font-size:1.3rem}
+.applink:active{background:var(--bg)}
 .stub .actions{flex-wrap:wrap;gap:8px}
 .act{display:inline-flex;align-items:center;gap:4px;min-height:2.4rem;padding:0 14px;border-radius:999px;border:1px solid var(--line);
   background:var(--surface);color:var(--ink)!important;font:inherit;font-size:.93rem;font-weight:500;text-decoration:none;cursor:pointer}
@@ -162,6 +168,11 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       <button type="button" class="fsbtn" data-fs="lg" style="font-size:19px">A</button>
       <button type="button" class="fsbtn" data-fs="xl" style="font-size:23px">A</button>
     </div>
+    <a class="applink" href="evcharge/">
+      <img src="evcharge/icons/icon-192.png" alt="" width="40" height="40">
+      <span><b>⚡ 找充電</b><small>附近電動車充電站、即時空槍數、沿途充電</small></span>
+      <span class="go" aria-hidden="true">›</span>
+    </a>
   </header>
 
   <div id="note" class="note" hidden></div>
