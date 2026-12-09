@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.4.0";
-const RELEASED = "2026-12-08";
+const VERSION = "1.4.1";
+const RELEASED = "2026-12-09";
 const CHANGELOG = [
+  ["1.4.1", "2026-12-09", "修正 TDX 充電站要等很久才出現：站點先列出，即時空槍數隨後補上"],
   ["1.4.0", "2026-12-08", "可以自己新增資料裡沒有的充電站（例如新開的 EVOASIS 超級綠洲），只存在自己的手機；車款新增 Foxtron Cavira（CCS2）"],
   ["1.3.0", "2026-12-08", "內建全台 TDX 充電站清單（約 3,300 站），不需金鑰就能看到；營運公司改以統一編號查詢經濟部商工登記的正式名稱，標示更準確"],
   ["1.2.2", "2026-12-08", "配合 TDX 免費會員每分鐘 5 次的限制，自動控制查詢頻率；先顯示其他來源的結果，TDX 查完再補上"],
@@ -594,8 +595,9 @@ async function fetchTDXFor(codes, keep) {
     try {
       const base = await tdxBase(code);
       const near = base.stations.filter(keep);
-      let live = {};
-      if (near.length) { await tdxConns(code); try { live = await tdxLive(code); } catch (e) { lastErr = e; } }
+      // 即時狀態不在這裡等（免費會員每分鐘 5 次，排隊可能要一分鐘）：先列出站點，載入完成後再由 refreshLive 補上
+      if (near.length) await tdxConns(code);
+      const lm = tdx.live[code], live = lm && Date.now() - lm.t < 120e3 ? lm.map : {};
       for (const s of near) out.push(tdxItem(s, code, live[s.i]));
       ok++;
     } catch (e) { lastErr = e; }
@@ -683,6 +685,7 @@ async function load(opts = {}) {
   state.all = merge(osm, tdxs, ocm).concat(myNear(c, r));
   state.all.forEach(x => x.d = meters(c, x));
   state.loading = false; state.loadedAt = Date.now(); state.loadCenter = c; state.fetchR = r;
+  setTimeout(refreshLive, 50);
   if (!state.err) store.set("lastList", { t: state.loadedAt, c, r, all: state.all.slice(0, 150) });
   // 範圍內太少：自動擴大一次
   const near = state.all.filter(x => x.d <= r && visible(x)).length;
