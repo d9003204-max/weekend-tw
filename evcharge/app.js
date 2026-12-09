@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.4.1";
+const VERSION = "1.4.2";
 const RELEASED = "2026-12-09";
 const CHANGELOG = [
+  ["1.4.2", "2026-12-09", "新增充電站時可以在上方輸入地址，地圖會移到那裡；也可以直接點地圖選位置，地址自動帶入"],
   ["1.4.1", "2026-12-09", "修正 TDX 充電站要等很久才出現：站點先列出，即時空槍數隨後補上"],
   ["1.4.0", "2026-12-08", "可以自己新增資料裡沒有的充電站（例如新開的 EVOASIS 超級綠洲），只存在自己的手機；車款新增 Foxtron Cavira（CCS2）"],
   ["1.3.0", "2026-12-08", "內建全台 TDX 充電站清單（約 3,300 站），不需金鑰就能看到；營運公司改以統一編號查詢經濟部商工登記的正式名稱，標示更準確"],
@@ -258,7 +259,15 @@ let geoBusy = false;
 async function reverseGeocode(p) {
   if (geoBusy) return; geoBusy = true;
   try {
-    let a = "";
+    const a = await reverseAddr(p);
+    if (a) { state.addr = a; geoAt = { ...p }; }
+    if (!state.locErr) showLoc();
+  } catch {} finally { geoBusy = false; }
+}
+// 座標 → 中文地址（Nominatim，失敗改 Photon）；查不到回傳空字串
+async function reverseAddr(p) {
+  let a = "";
+  try {
     try {
       const j = await fetchJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.lat}&lon=${p.lng}&zoom=18&addressdetails=1&accept-language=zh-TW`, {}, 8000);
       const ad = j.address || {};
@@ -271,9 +280,8 @@ async function reverseGeocode(p) {
       const pr = j.features?.[0]?.properties || {};
       a = [pr.city || pr.county, pr.district, pr.street || pr.name].filter(Boolean).join("");
     }
-    if (a) { state.addr = a; geoAt = { ...p }; }
-    if (!state.locErr) showLoc();
-  } catch {} finally { geoBusy = false; }
+  } catch {}
+  return a;
 }
 
 /* ---------- 營業時間 ---------- */
@@ -1030,15 +1038,30 @@ function startAddMy(at) {
     else if (map.getZoom() < 17) map.setZoom(17);
     $("#vMap").classList.add("picking");
     $("#pickBar")?.remove();
-    $("#vMap").insertAdjacentHTML("beforeend", `<div class="crosshair" id="crosshair"></div><div class="pickbar" id="pickBar"><div>移動地圖，讓十字對準充電站的位置</div><div class="btns"><button class="btn" id="pkNo">取消</button><button class="btn pri" id="pkOk">就是這裡</button></div></div>`);
-    const end = () => { $("#vMap").classList.remove("picking"); $("#pickBar")?.remove(); $("#crosshair")?.remove(); };
+    state.picking = true; state.pickAddr = null;
+    $("#q").placeholder = "輸入充電站地址，地圖會移過去";
+    $("#vMap").insertAdjacentHTML("beforeend", `<div class="crosshair" id="crosshair"></div><div class="pickbar" id="pickBar"><div>在上方輸入地址，或點地圖上的位置，讓紅色圖釘對準充電站</div><div class="btns"><button class="btn" id="pkNo">取消</button><button class="btn pri" id="pkOk">就是這裡</button></div></div>`);
+    const end = () => { state.picking = false; $("#q").placeholder = "搜尋地點，找那附近的充電站"; $("#vMap").classList.remove("picking"); $("#pickBar")?.remove(); $("#crosshair")?.remove(); };
     $("#pkNo").onclick = end;
-    $("#pkOk").onclick = () => { const c = map.getCenter(); end(); openMyForm({ lat: c.lat, lng: c.lng }); };
+    $("#pkOk").onclick = () => {
+      const c = map.getCenter(), p = { lat: c.lat, lng: c.lng }, pa = state.pickAddr;
+      end();
+      if (at?.id) return openMyForm({ ...at, lat: p.lat, lng: p.lng });
+      openMyForm({ ...p, addr: pa && meters(pa, p) < 150 ? pa.text : "" });
+    };
+    if (!at) setTimeout(() => $("#q").focus(), 300);
   }, 120);
+}
+// 搜尋到地址：地圖移過去，並記下地址帶入表單
+function pickGoto(p) {
+  map.setView([p.lat, p.lng], 18);
+  state.pickAddr = { lat: p.lat, lng: p.lng, text: (p.sub || p.name || "").replace(/\s+/g, "").replace(/(\d)$/, "$1號") };
+  $("#q").value = "";
 }
 // 第二步：填資料
 function openMyForm(x) {
   const old = x.id ? x : null;
+  if (!old && !x.addr) reverseAddr(x).then(a => { const i = $("#myAddr"); if (a && i && !i.value) i.value = a; });
   const kwOf = (t, dc) => old?.conns.find(c => c.t === t && c.dc === dc);
   const rowsHTML = CT_ORDER.flatMap(t => [true, false].filter(dc => CT[t].dc == null || CT[t].dc === dc).map(dc => {
     const c = kwOf(t, dc);
@@ -1052,7 +1075,7 @@ function openMyForm(x) {
     <label class="field"><span>名稱 *</span><input id="myName" value="${esc(old?.name || "")}" placeholder="例如：EVOASIS 永康東橋八街超級綠洲"></label>
     <label class="field"><span>營運公司</span><input id="myCo" list="myCoList" value="${esc(old?.company || "")}" placeholder="例如：EVOASIS 源點"><datalist id="myCoList">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>
     <div class="field"><span>充電槍（勾選有的種類，功率可不填）</span>${rowsHTML}</div>
-    <label class="field"><span>地址</span><input id="myAddr" value="${esc(old?.addr || "")}"></label>
+    <label class="field"><span>地址</span><input id="myAddr" value="${esc(old?.addr || x.addr || "")}"></label>
     <label class="field"><span>營業時間</span><input id="myHours" value="${esc(old?.hours || "")}" placeholder="例如：24/7"></label>
     <label class="field"><span>費率</span><input id="myRate" value="${esc(old?.rate || "")}"></label>
     <label class="field"><span>備註</span><input id="myNote" value="${esc(old?.note || "")}"></label>
@@ -1085,7 +1108,8 @@ function initMap() {
     const c = map.getCenter();
     $("#searchHere").hidden = !(state.center && meters(state.center, { lat: c.lat, lng: c.lng }) > Math.max(400, state.radius * 0.5));
   });
-  map.on("contextmenu", e => setDest({ lat: e.latlng.lat, lng: e.latlng.lng, name: "地圖上選的位置" }));
+  map.on("click", e => { if (state.picking) map.panTo(e.latlng); });
+  map.on("contextmenu", e => state.picking ? map.panTo(e.latlng) : setDest({ lat: e.latlng.lat, lng: e.latlng.lng, name: "地圖上選的位置" }));
   updateMeOnMap();
 }
 function pinColor(x) {
@@ -1627,7 +1651,7 @@ function init() {
   $("#fabAdd").onclick = () => startAddMy();
   $("#fabMe").onclick = () => { if (state.mapRoute) { state.mapRoute = false; } if (state.dest) clearDest(); if (state.pos) map.setView([state.pos.lat, state.pos.lng], 15); locate(true); };
   $("#searchHere").onclick = () => { const c = map.getCenter(); setDest({ lat: c.lat, lng: c.lng, name: "地圖上的這個區域" }); };
-  attachSuggest($("#q"), $("#sugg"), p => setDest(p));
+  attachSuggest($("#q"), $("#sugg"), p => state.picking ? pickGoto(p) : setDest(p));
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
   const net = () => { $("#offline").hidden = navigator.onLine; };
   addEventListener("online", () => { net(); load({ keepRadius: true }); }); addEventListener("offline", net); net();
