@@ -2,9 +2,10 @@
  * 資料：OpenStreetMap（Overpass API，全球可用）＋ 交通部 TDX 即時剩餘車位（台灣各縣市，選用）
  * 純前端、無後端；個人資料（收藏、停車位置、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.4.0";
+const VERSION = "1.4.1";
 const RELEASED = "2026-12-07";
 const CHANGELOG = [
+  ["1.4.1", "2026-12-10", "修正：伺服器忙碌時找不到停車場。放寬查詢時間、全部失敗會再試一輪，並改用手機裡附近的舊資料或備用來源先顯示，30 秒後自動重試；忙碌時不再誤顯示「這附近沒有資料」"],
   ["1.4.0", "2026-12-09", "加速：打開 App 先用上次位置與手機裡存的資料立即顯示；走過的地區存 14 天；多台伺服器同時查、誰快用誰；停車場與即時車位分開顯示，不必等全部完成"],
   ["1.3.1", "2026-12-08", "修正：移動到不同地區時停車場清單不會更新。改為與上次搜尋地點比較，走超過約 200～600 m 自動重新搜尋，小幅移動也即時更新距離與排序；從背景回到 App 會重新定位；自動擴大的範圍不再帶到下一個地區；地址隨移動更新"],
   ["1.3.0", "2026-12-07", "開啟 App 自動定位，每次開啟最多只要求一次定位（重新定位、記錄停車都沿用）；手機設定為每次詢問時，提示如何改成「允許」；設定頁新增定位狀態"],
@@ -282,7 +283,7 @@ function overpassFetch(q) {
     const startNext = () => {
       if (done || started >= order.length) return;
       const idx = order[started++], ctl = new AbortController(); ctls.push(ctl);
-      const tm = setTimeout(() => ctl.abort(), 15000);
+      const tm = setTimeout(() => ctl.abort(), 25000);
       fetch(OVERPASS[idx], { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "data=" + encodeURIComponent(q), signal: ctl.signal })
         .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(j => {
@@ -295,7 +296,7 @@ function overpassFetch(q) {
         .catch(e => { clearTimeout(tm); if (done) return; if (++fails >= order.length) { finish(); reject(e); } else startNext(); });
     };
     startNext();
-    hedge = setInterval(startNext, 2500);
+    hedge = setInterval(startNext, 3000);
   });
 }
 async function fetchOSM(c, need, veh, ev, opt = {}) {
@@ -309,10 +310,43 @@ async function fetchOSM(c, need, veh, ev, opt = {}) {
   const parts = veh === "moto"
     ? [`nwr["amenity"="motorcycle_parking"]${a};`, `nwr["amenity"="parking"]["motorcycle"~"yes|designated"]${a};`]
     : [`nwr["amenity"="parking"]${a};`, ...(ev ? [`nwr["amenity"="charging_station"]${a};`] : [])];
-  const j = await overpassFetch(`[out:json][timeout:12];(${parts.join("")});out center tags qt;`);
+  const q = `[out:json][timeout:25];(${parts.join("")});out center tags qt;`;
+  let j;
+  try { j = await overpassFetch(q); }
+  catch (e1) {
+    try { await sleep(2000); j = await overpassFetch(q); }        // 再試一輪
+    catch (e2) {
+      const fb = await osmFallback(c, need, veh, kind);
+      if (fb) return fb;
+      throw e2;
+    }
+  }
   const items = (j.elements || []).map(osmItem).filter(Boolean);
   areaSave(c, r, kind, items);
   return { items, t: Date.now(), cover: r };
+}
+// 備援：(a) 手機裡和這裡有重疊的舊資料（不限新舊）(b) Photon 搜尋有名稱的停車場
+async function osmFallback(c, need, veh, kind) {
+  let best = null, bestGap = Infinity;
+  for (const e of store.get("areas", [])) {
+    if (e.k !== kind) continue;
+    const gap = meters(e.c, c) + need - e.r;          // <0 代表完全涵蓋
+    if (meters(e.c, c) < e.r && gap < bestGap) { best = e; bestGap = gap; }
+  }
+  if (best) return { items: best.items, t: best.t, cover: Math.max(0, best.r - meters(best.c, c)), partial: "cache" };
+  try {
+    const tag = veh === "moto" ? "amenity:motorcycle_parking" : "amenity:parking";
+    const j = await fetchJSON(`https://photon.komoot.io/reverse?lat=${c.lat}&lon=${c.lng}&radius=${(need / 1000).toFixed(1)}&limit=50&osm_tag=${tag}`, {}, 12000);
+    const items = (j.features || []).map(f => {
+      const pr = f.properties || {}, [lng, lat] = f.geometry?.coordinates || [];
+      if (lat == null || !pr.osm_id) return null;
+      const type = { N: "node", W: "way", R: "relation" }[pr.osm_type] || "node";
+      const tags = { amenity: veh === "moto" ? "motorcycle_parking" : "parking", name: pr.name || "", "addr:street": pr.street || "", "addr:housenumber": pr.housenumber || "", "addr:district": pr.district || "" };
+      return osmItem({ type, id: pr.osm_id, lat, lon: lng, tags });
+    }).filter(Boolean);
+    if (items.length) return { items, t: Date.now(), cover: need, partial: "photon" };
+  } catch {}
+  return null;
 }
 const PTYPE = { underground: "地下", "multi-storey": "立體", surface: "平面", street_side: "路邊", lane: "路邊", on_kerb: "路邊", half_on_kerb: "路邊", rooftop: "頂樓", carports: "車棚", garage_boxes: "車庫", layby: "路邊", sheds: "車棚" };
 function osmItem(e) {
@@ -549,34 +583,37 @@ async function load(opts = {}) {
   const seq = ++loadSeq;
   const c = { ...center() };
   const ev = state.filters.has("ev") && state.veh === "car";
+  if (!opts.retry) retryCount = 0;
+  const prevOsm = state.loadCenter && meters(state.loadCenter, c) < 300 ? state.osm || [] : [];   // 同一區剛才的資料，失敗時保留
   state.radius = state.userRadius; state.autoExpanded = false; syncControls();
   state.loading = true; state.err = ""; state.loadCenter = { ...c }; state.loadStarted = Date.now(); state.more = 0;
   state.center = c;
   state.all.forEach(x => x.d = meters(c, x));      // 舊資料先以新位置重算，不在範圍內的自然不顯示
   if (!opts.quiet) render(true);
   const need = Math.max(state.radius, 1000);
-  let osm = null, tdxItems = null, osmErr = null, cover = need + AREA_PAD, first = true;
+  let osm = null, tdxItems = null, osmErr = null, cover = need + AREA_PAD, first = true, partial = null;
+  clearTimeout(retryTimer); state.partial = null;
   const priv = x => settings.showPrivate || !/^(private|no)$/.test(x.access);
   const apply = () => {
     if (seq !== loadSeq) return;
     let t = tdxItems || [];
     if (state.veh === "moto") t = t.filter(x => hasSpace(x, SPACE.moto) || /機車/.test(x.name));
-    state.osm = osm || []; state.tdx = t;
+    state.osm = osm || (osmErr ? prevOsm : []); state.tdx = t;
     state.all = merge(state.osm, t).map(x => ({ ...x, d: meters(c, x) }));
     state.fetchR = cover;
     render(!first); first = false;
   };
   const pO = fetchOSM(c, need, state.veh, ev, { force: opts.force }).then(r => {
-    osm = r.items; cover = r.cover; apply();
-    if (!opts.force && Date.now() - r.t > AREA_FRESH)   // 用手機裡的舊資料先顯示，背景更新
+    osm = r.items; cover = r.cover; partial = r.partial || null; apply();
+    if (!partial && !opts.force && Date.now() - r.t > AREA_FRESH)   // 用手機裡的舊資料先顯示，背景更新
       fetchOSM(c, need, state.veh, ev, { force: true }).then(r2 => { if (seq === loadSeq) { osm = r2.items; cover = r2.cover; apply(); } }).catch(() => {});
-  }, e => { osmErr = e; });
+  }, e => { osmErr = e; if (prevOsm.length) apply(); });
   const pT = fetchTDX(c, need + AREA_PAD, part => { tdxItems = part; apply(); }).then(v => { tdxItems = v; apply(); }, () => {});
   await Promise.allSettled([pO, pT]);
   if (seq !== loadSeq) return;
   // 範圍內太少：自動放大（必要時抓 5 km）
   let ds = state.all.filter(priv).map(x => x.d).sort((a, b) => a - b);
-  if (ds.filter(d => d <= state.radius).length < 3 && !osmErr) {
+  if (ds.filter(d => d <= state.radius).length < 3 && !osmErr && !partial) {
     let r = ds.length >= 3 ? RADII.find(r => r >= ds[2] && r > state.radius && r <= cover) : null;
     if (!r) {
       const [o5, t5] = await Promise.allSettled([fetchOSM(c, 5000, state.veh, ev), fetchTDX(c, 5300)]);
@@ -590,10 +627,23 @@ async function load(opts = {}) {
     if (r) { state.radius = r; state.autoExpanded = true; syncControls(); }
   }
   state.loading = false; state.loadedAt = Date.now();
-  if (osmErr && !state.all.length) state.err = navigator.onLine ? "停車場資料伺服器忙碌中，請稍後再試" : "目前離線";
-  if (!state.err) store.set("last", { c, veh: state.veh, t: state.loadedAt, all: state.all.slice(0, 300), fetchR: cover });
+  if (osmErr && !state.all.length) state.err = navigator.onLine ? "停車場資料伺服器暫時忙碌" : "目前離線";
+  state.partial = osmErr && state.all.length ? (prevOsm.length ? "prev" : "tdx") : partial;
+  if ((osmErr || partial) && navigator.onLine) scheduleRetry(seq);
+  if (!state.err && !state.partial) store.set("last", { c, veh: state.veh, t: state.loadedAt, all: state.all.slice(0, 300), fetchR: cover });
   render(!first);
   if (settings.drive && state.posReal && !state.dest) driveTimes();
+}
+// 伺服器忙碌：30 秒後自動重試（App 在前景時），最多 5 次
+let retryTimer = null, retryCount = 0;
+function scheduleRetry(seq) {
+  if (retryCount >= 5) return;
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    if (seq !== loadSeq) return;
+    if (document.hidden) { retryTimer = setTimeout(() => scheduleRetry(seq), 5000); return; }
+    retryCount++; load({ quiet: true, force: true, retry: true });
+  }, 30000);
 }
 async function refreshAvail() {
   if (document.hidden || state.loading || !state.all.some(x => x.src === "tdx")) return;
@@ -709,10 +759,20 @@ function renderList() {
   else if (state.posReal && state.acc > 500 && !state.dest) notes.push(`<div class="note">${ico("info")}<div>定位精準度較差（±${fmtDist(state.acc)}），距離可能有誤差。到戶外或開啟 Wi‑Fi 會更準。</div></div>`);
   if (state.posReal && !state.dest && state.perm !== "granted" && store.get("askCount", 0) >= 2 && !store.get("hideAskTip", false))
     notes.push(`<div class="note">${ico("gps")}<div><b>每次打開都要按「允許」？</b><br>設定一次，之後開啟就自動定位。</div><div style="display:flex;flex-direction:column;gap:6px;margin-left:auto"><button class="btn sm pri" id="nAsk">怎麼設定</button><button class="btn sm" id="nAskX">不再顯示</button></div></div>`);
-  if (state.err) notes.push(`<div class="note warn">${ico("info")}<div>${esc(state.err)}</div><button class="btn sm" id="nRetry">重試</button></div>`);
+  if (state.partial && !state.err) notes.push(`<div class="note warn">${ico("info")}<div>停車場資料伺服器暫時忙碌，${{ cache: "先顯示之前存在手機裡的資料", photon: "先顯示備用來源（只有具名的停車場）", tdx: "先顯示有即時車位的停車場", prev: "先保留剛才的結果" }[state.partial]}。${retryCount < 5 ? "30 秒後會自動再試。" : ""}</div><button class="btn sm" id="nRetry">重試</button></div>`);
   if (state.autoExpanded) notes.push(`<div class="note">${ico("info")}<div>原本範圍內停車場太少，已自動擴大到 ${fmtDist(state.radius)}。</div></div>`);
   if ((tdx.status === "nokey" || (tdx.status === "err" && !tdxKeys())) && inTaiwan(center()) && !store.get("hideTdxTip", false) && state.veh === "car")
     notes.push(`<div class="note">${ico("key")}<div>想看<b>即時剩餘車位</b>？到「設定」填入免費的 TDX 金鑰（約 3 分鐘申請）。</div><button class="btn sm" id="nTdx">設定</button></div>`);
+  if (!list.length && !state.loading && state.err) {
+    v.innerHTML = notes.join("") + `<div class="empty">${ico("p")}<h3>${esc(state.err)}</h3>
+      <p>${navigator.onLine ? `不是附近沒有停車場，而是免費的地圖資料伺服器現在太忙。${retryCount < 5 ? "App 會在 30 秒後自動再試，" : ""}也可以按「重試」或先用 Google 地圖。` : "連上網路後會自動更新。"}</p>
+      <div class="btns" style="max-width:360px;margin:16px auto 0">
+        <button class="btn pri" id="eRetry">${ico("gps")}重試</button>
+        <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent("停車場")}/@${center().lat},${center().lng},16z">在 Google 地圖找</a>
+      </div></div>`;
+    $("#eRetry").onclick = () => load({ force: true });
+    return;
+  }
   if (!list.length && !state.loading) {
     const anyHidden = state.all.filter(x => x.d <= state.radius).length;
     const nextR = RADII.find(r => r > state.radius);
@@ -732,7 +792,7 @@ function renderList() {
   $("#nHelp") && ($("#nHelp").onclick = () => openLocHelp());
   $("#nAsk") && ($("#nAsk").onclick = () => openLocHelp(true));
   $("#nAskX") && ($("#nAskX").onclick = () => { store.set("hideAskTip", true); renderList(); });
-  $("#nRetry") && ($("#nRetry").onclick = () => load());
+  $("#nRetry") && ($("#nRetry").onclick = () => load({ force: true }));
   $("#nTdx") && ($("#nTdx").onclick = () => { switchTab("More"); setTimeout(() => $("#tdxSec")?.scrollIntoView({ behavior: "smooth" }), 50); });
   $("#eClear") && ($("#eClear").onclick = () => { state.filters.clear(); syncControls(); saveFilters(); render(); });
   $("#eWider") && ($("#eWider").onclick = () => setRadius(RADII.find(r => r > state.radius)));
@@ -740,6 +800,7 @@ function renderList() {
 }
 function setStatus() {
   const s = $("#status");
+  if (!state.loading && state.err && !state.shown.length) { s.innerHTML = `${esc(state.err)} · 稍後自動重試`; return; }
   if (state.loading && !state.shown.length) { s.innerHTML = `搜尋${state.dest ? "目的地" : ""}附近的停車場…`; return; }
   if (state.loading) { s.innerHTML = `<b>${state.shown.length}</b> 個停車場 · ${fmtDist(state.radius)} 內 · 更新中…`; return; }
   const list = state.shown;
