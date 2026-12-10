@@ -2,9 +2,10 @@
  * 資料：OpenStreetMap（Overpass API，全球可用）＋ 交通部 TDX 即時剩餘車位（台灣各縣市，選用）
  * 純前端、無後端；個人資料（收藏、停車位置、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.3.1";
+const VERSION = "1.4.0";
 const RELEASED = "2026-12-07";
 const CHANGELOG = [
+  ["1.4.0", "2026-12-09", "加速：打開 App 先用上次位置與手機裡存的資料立即顯示；走過的地區存 14 天；多台伺服器同時查、誰快用誰；停車場與即時車位分開顯示，不必等全部完成"],
   ["1.3.1", "2026-12-08", "修正：移動到不同地區時停車場清單不會更新。改為與上次搜尋地點比較，走超過約 200～600 m 自動重新搜尋，小幅移動也即時更新距離與排序；從背景回到 App 會重新定位；自動擴大的範圍不再帶到下一個地區；地址隨移動更新"],
   ["1.3.0", "2026-12-07", "開啟 App 自動定位，每次開啟最多只要求一次定位（重新定位、記錄停車都沿用）；手機設定為每次詢問時，提示如何改成「允許」；設定頁新增定位狀態"],
   ["1.2.1", "2026-12-07", "圖示檔案改名，讓 iPhone 與瀏覽器一定會抓到新圖示"],
@@ -112,7 +113,7 @@ function gotPos(p, manual) {
   showLoc();
   updateMeOnMap();
   if (!state.dest) {
-    if (manual || first || needReload(np)) load();
+    if (manual || needReload(np)) load();
     else followPos(np);
   }
   if (first || manual || !geoAt || meters(geoAt, np) > 60) reverseGeocode(np);
@@ -123,7 +124,7 @@ function gotPos(p, manual) {
 function needReload(np) {
   const lc = state.loadCenter; if (!lc) return true;
   const slack = Math.max(0, (state.fetchR || state.radius) - state.radius);
-  return meters(lc, np) > Math.min(600, Math.max(200, slack * 0.8)) || Date.now() - state.loadedAt > 15 * 60e3;
+  return meters(lc, np) > Math.min(600, Math.max(200, slack * 0.8)) || Date.now() - (state.loadStarted || state.loadedAt || 0) > 15 * 60e3;
 }
 // 小幅移動：以目前位置重算距離與排序（不重新下載），最多每 3 秒重畫一次
 let followTimer = null;
@@ -139,7 +140,7 @@ function followPos(np) {
 }
 let lastFix = null, lastFixAt = 0, fixWaiters = [], manualPending = false;
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const GEO_OPT = { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 };
+const GEO_OPT = { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 };
 function startWatch() {
   if (watchId != null) return;
   watchId = navigator.geolocation.watchPosition(p => {
@@ -255,28 +256,63 @@ function fmtAddr(a) {
 /* ---------- 資料：OpenStreetMap（Overpass） ---------- */
 const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 let overpassIdx = store.get("ovIdx", 0) % OVERPASS.length;
-const osmCache = new Map();
-async function fetchOSM(c, r, veh, ev) {
-  const a = `(around:${r},${c.lat.toFixed(6)},${c.lng.toFixed(6)})`;
+const AREA_TTL = 14 * 86400e3;   // 停車場位置很少變動：存 14 天
+const AREA_FRESH = 12 * 3600e3;  // 超過 12 小時就在背景偷偷更新
+const AREA_PAD = 300;            // 多抓 300 m，稍微移動不必重抓
+function areaFind(c, need, kind) {
+  let best = null;
+  for (const e of store.get("areas", [])) {
+    if (e.k !== kind || Date.now() - e.t > AREA_TTL) continue;
+    if (meters(e.c, c) + need <= e.r && (!best || e.t > best.t)) best = e;
+  }
+  return best;
+}
+function areaSave(c, r, kind, items) {
+  let list = store.get("areas", []).filter(e => !(e.k === kind && meters(e.c, c) + e.r <= r) && Date.now() - e.t < AREA_TTL);
+  list.unshift({ k: kind, c: { lat: +c.lat.toFixed(5), lng: +c.lng.toFixed(5) }, r, t: Date.now(), items });
+  list = list.slice(0, 10);
+  while (list.length && !store.set("areas", list)) list.pop();   // 空間不足就丟掉最舊的
+}
+// 同時問多台伺服器：第一台 2.5 秒沒回應就加問下一台，誰先回來用誰
+function overpassFetch(q) {
+  return new Promise((resolve, reject) => {
+    const order = OVERPASS.map((_, i) => (overpassIdx + i) % OVERPASS.length);
+    const ctls = []; let done = false, fails = 0, started = 0, hedge = null;
+    const finish = () => { done = true; clearInterval(hedge); ctls.forEach(c => c.abort()); };
+    const startNext = () => {
+      if (done || started >= order.length) return;
+      const idx = order[started++], ctl = new AbortController(); ctls.push(ctl);
+      const tm = setTimeout(() => ctl.abort(), 15000);
+      fetch(OVERPASS[idx], { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "data=" + encodeURIComponent(q), signal: ctl.signal })
+        .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(j => {
+          clearTimeout(tm);
+          if (done) return;
+          if (!(j.elements || []).length && /error|timed out/i.test(j.remark || "")) throw new Error("overpass busy");
+          if (idx !== overpassIdx) { overpassIdx = idx; store.set("ovIdx", idx); }
+          finish(); resolve(j);
+        })
+        .catch(e => { clearTimeout(tm); if (done) return; if (++fails >= order.length) { finish(); reject(e); } else startNext(); });
+    };
+    startNext();
+    hedge = setInterval(startNext, 2500);
+  });
+}
+async function fetchOSM(c, need, veh, ev, opt = {}) {
+  const kind = veh + (ev ? "+ev" : "");
+  if (!opt.force) {
+    const e = areaFind(c, need, kind);
+    if (e) return { items: e.items, t: e.t, cover: e.r - meters(e.c, c) };
+  }
+  const r = Math.round(need + AREA_PAD);
+  const a = `(around:${r},${c.lat.toFixed(5)},${c.lng.toFixed(5)})`;
   const parts = veh === "moto"
     ? [`nwr["amenity"="motorcycle_parking"]${a};`, `nwr["amenity"="parking"]["motorcycle"~"yes|designated"]${a};`]
     : [`nwr["amenity"="parking"]${a};`, ...(ev ? [`nwr["amenity"="charging_station"]${a};`] : [])];
-  const q = `[out:json][timeout:25];(${parts.join("")});out center tags qt;`;
-  const key = q;
-  const hit = osmCache.get(key);
-  if (hit && Date.now() - hit.t < 10 * 60e3) return hit.items;
-  let lastErr;
-  for (let i = 0; i < OVERPASS.length; i++) {
-    const url = OVERPASS[(overpassIdx + i) % OVERPASS.length];
-    try {
-      const j = await fetchJSON(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "data=" + encodeURIComponent(q) }, 28000);
-      if (i) { overpassIdx = (overpassIdx + i) % OVERPASS.length; store.set("ovIdx", overpassIdx); }
-      const items = (j.elements || []).map(osmItem).filter(Boolean);
-      osmCache.set(key, { t: Date.now(), items });
-      return items;
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr || new Error("overpass");
+  const j = await overpassFetch(`[out:json][timeout:12];(${parts.join("")});out center tags qt;`);
+  const items = (j.elements || []).map(osmItem).filter(Boolean);
+  areaSave(c, r, kind, items);
+  return { items, t: Date.now(), cover: r };
 }
 const PTYPE = { underground: "地下", "multi-storey": "立體", surface: "平面", street_side: "路邊", lane: "路邊", on_kerb: "路邊", half_on_kerb: "路邊", rooftop: "頂樓", carports: "車棚", garage_boxes: "車庫", layby: "路邊", sheds: "車棚" };
 function osmItem(e) {
@@ -386,29 +422,31 @@ async function tdxAvail(code, force) {
   tdx.avail[code] = { t: Date.now(), map };
   return map;
 }
-async function fetchTDX(c, r) {
+async function fetchTDX(c, r, onPartial) {
   const cs = citiesFor(c);
   if (!cs.length) { tdx.status = "outside"; tdx.msg = "不在台灣，無即時車位資料"; return []; }
   if (!tdxKeys() && store.get("tdxAnonFail", 0) > Date.now() - 3 * 3600e3) { tdx.status = "nokey"; tdx.msg = "未設定 TDX 金鑰"; return []; }
-  const out = [];
-  let ok = 0, lastErr = null;
-  for (const [code, zh] of cs) {
-    try {
-      const parks = await tdxParks(code);
-      const near = parks.filter(p => meters(c, { lat: p.y, lng: p.x }) <= r);
-      let avail = {};
-      if (near.length) { try { avail = await tdxAvail(code); } catch (e) { lastErr = e; } }
-      for (const p of near) out.push(tdxItem(p, code, zh, avail[p.i]));
-      ok++;
-    } catch (e) { lastErr = e; }
-  }
-  if (ok) { tdx.status = "ok"; tdx.msg = tdxKeys() ? "TDX 已連線" : "TDX（未登入，次數有限）"; store.del("tdxAnonFail"); }
-  else {
+  let lastErr = null;
+  const res = await Promise.allSettled(cs.map(async ([code, zh]) => ({ code, zh, near: (await tdxParks(code)).filter(p => meters(c, { lat: p.y, lng: p.x }) <= r) })));
+  const ok = res.filter(x => x.status === "fulfilled").map(x => x.value);
+  res.forEach(x => { if (x.status === "rejected") lastErr = x.reason; });
+  if (!ok.length) {
     tdx.status = "err";
     tdx.msg = lastErr?.auth ? "TDX 金鑰驗證失敗，請檢查設定" : lastErr?.status === 429 ? "TDX 今日查詢次數已達上限" : lastErr?.status === 401 || lastErr?.status === 403 ? "TDX 需要金鑰" : "TDX 暫時連不上";
     if (!tdxKeys()) store.set("tdxAnonFail", Date.now());
+    return [];
   }
-  return out;
+  tdx.status = "ok"; tdx.msg = tdxKeys() ? "TDX 已連線" : "TDX（未登入，次數有限）"; store.del("tdxAnonFail");
+  const fresh = code => tdx.avail[code] && Date.now() - tdx.avail[code].t < 55e3;
+  const build = pending => ok.flatMap(({ code, zh, near }) => near.map(p => {
+    const it = tdxItem(p, code, zh, tdx.avail[code]?.map?.[p.i]);
+    if (pending && !fresh(code)) it.avPending = true;
+    return it;
+  }));
+  const need = ok.filter(x => x.near.length);
+  if (onPartial && need.some(x => !fresh(x.code))) onPartial(build(true));
+  await Promise.allSettled(need.map(x => tdxAvail(x.code).catch(e => { lastErr = e; })));
+  return build(false);
 }
 const SPACE = { car: 1, moto: 2, disabled: 5, ev: 7 }; // TDX 車位類型
 function tdxItem(p, code, zh, av) {
@@ -512,37 +550,49 @@ async function load(opts = {}) {
   const c = { ...center() };
   const ev = state.filters.has("ev") && state.veh === "car";
   state.radius = state.userRadius; state.autoExpanded = false; syncControls();
-  state.loading = true; state.err = ""; state.center = c; state.loadCenter = { ...c }; state.more = 0;
-  if (!opts.quiet) { renderList(); setStatus(); }
-  let fetchR = Math.max(state.radius, 1000);
-  let osm = [], tdxItems = [], osmErr = null;
-  state.autoExpanded = false;
-  while (true) {
-    const [o, t] = await Promise.allSettled([fetchOSM(c, fetchR, state.veh, ev), fetchTDX(c, fetchR)]);
+  state.loading = true; state.err = ""; state.loadCenter = { ...c }; state.loadStarted = Date.now(); state.more = 0;
+  state.center = c;
+  state.all.forEach(x => x.d = meters(c, x));      // 舊資料先以新位置重算，不在範圍內的自然不顯示
+  if (!opts.quiet) render(true);
+  const need = Math.max(state.radius, 1000);
+  let osm = null, tdxItems = null, osmErr = null, cover = need + AREA_PAD, first = true;
+  const priv = x => settings.showPrivate || !/^(private|no)$/.test(x.access);
+  const apply = () => {
     if (seq !== loadSeq) return;
-    osm = o.status === "fulfilled" ? o.value : []; osmErr = o.status === "rejected" ? o.reason : null;
-    tdxItems = t.status === "fulfilled" ? t.value : [];
-    if (state.veh === "moto") tdxItems = tdxItems.filter(x => hasSpace(x, SPACE.moto) || /機車/.test(x.name));
-    const ds = merge(osm, tdxItems.map(x => ({ ...x }))).filter(x => settings.showPrivate || !/^(private|no)$/.test(x.access)).map(x => meters(c, x)).sort((a, b) => a - b);
-    if (ds.filter(d => d <= state.radius).length >= 3 || osmErr) break;
-    if (ds.length >= 3 && ds[2] <= fetchR) {
-      // 範圍內太少：自動放大到剛好有 3 個以上的範圍
-      const r = RADII.find(r => r >= ds[2] && r > state.radius);
-      if (r && r <= fetchR) { state.radius = r; state.autoExpanded = true; syncControls(); break; }
+    let t = tdxItems || [];
+    if (state.veh === "moto") t = t.filter(x => hasSpace(x, SPACE.moto) || /機車/.test(x.name));
+    state.osm = osm || []; state.tdx = t;
+    state.all = merge(state.osm, t).map(x => ({ ...x, d: meters(c, x) }));
+    state.fetchR = cover;
+    render(!first); first = false;
+  };
+  const pO = fetchOSM(c, need, state.veh, ev, { force: opts.force }).then(r => {
+    osm = r.items; cover = r.cover; apply();
+    if (!opts.force && Date.now() - r.t > AREA_FRESH)   // 用手機裡的舊資料先顯示，背景更新
+      fetchOSM(c, need, state.veh, ev, { force: true }).then(r2 => { if (seq === loadSeq) { osm = r2.items; cover = r2.cover; apply(); } }).catch(() => {});
+  }, e => { osmErr = e; });
+  const pT = fetchTDX(c, need + AREA_PAD, part => { tdxItems = part; apply(); }).then(v => { tdxItems = v; apply(); }, () => {});
+  await Promise.allSettled([pO, pT]);
+  if (seq !== loadSeq) return;
+  // 範圍內太少：自動放大（必要時抓 5 km）
+  let ds = state.all.filter(priv).map(x => x.d).sort((a, b) => a - b);
+  if (ds.filter(d => d <= state.radius).length < 3 && !osmErr) {
+    let r = ds.length >= 3 ? RADII.find(r => r >= ds[2] && r > state.radius && r <= cover) : null;
+    if (!r) {
+      const [o5, t5] = await Promise.allSettled([fetchOSM(c, 5000, state.veh, ev), fetchTDX(c, 5300)]);
+      if (seq !== loadSeq) return;
+      if (o5.status === "fulfilled") { osm = o5.value.items; cover = o5.value.cover; }
+      if (t5.status === "fulfilled") tdxItems = t5.value;
+      apply();
+      ds = state.all.filter(priv).map(x => x.d).sort((a, b) => a - b);
+      r = ds.length >= 3 ? RADII.find(r => r >= ds[2] && r > state.radius) || 5000 : ds.length ? 5000 : null;
     }
-    if (fetchR >= 5000) {
-      if (ds.length) { state.radius = 5000; state.autoExpanded = true; syncControls(); }
-      break;
-    }
-    fetchR = 5000;
+    if (r) { state.radius = r; state.autoExpanded = true; syncControls(); }
   }
-  state.osm = osm; state.tdx = tdxItems;
-  state.all = merge(osm, tdxItems).map(x => ({ ...x, d: meters(c, x) }));
-  state.fetchR = fetchR;
   state.loading = false; state.loadedAt = Date.now();
-  if (osmErr && !tdxItems.length) state.err = navigator.onLine ? "停車場資料伺服器忙碌中，請稍後再試" : "目前離線";
-  if (!state.err) store.set("last", { c, veh: state.veh, t: state.loadedAt, all: state.all.slice(0, 300), fetchR });
-  render();
+  if (osmErr && !state.all.length) state.err = navigator.onLine ? "停車場資料伺服器忙碌中，請稍後再試" : "目前離線";
+  if (!state.err) store.set("last", { c, veh: state.veh, t: state.loadedAt, all: state.all.slice(0, 300), fetchR: cover });
+  render(!first);
   if (settings.drive && state.posReal && !state.dest) driveTimes();
 }
 async function refreshAvail() {
@@ -608,6 +658,7 @@ function availCls(a) {
 function availBox(x) {
   const a = availOf(x);
   if (x.kind === "charge") return `<div class="avail p"><div class="n">⚡</div><div class="u">充電站</div></div>`;
+  if (!a && x.avPending) return `<div class="avail p"><div class="n">…</div><div class="u">即時車位<br>讀取中</div></div>`;
   if (a) return `<div class="avail ${availCls(a)}"><div class="n">${a.n === 0 ? "滿" : a.n}</div><div class="u">${a.n === 0 ? "客滿" : "剩餘車位"}</div></div>`;
   const cap = state.veh === "moto" ? x.capMoto ?? x.cap : x.cap;
   return `<div class="avail p" title="這個停車場沒有提供即時剩餘車位"><div class="n">P</div><div class="u">${cap ? `共 ${cap} 格<br>` : ""}無即時資料</div></div>`;
@@ -651,8 +702,8 @@ function cardHTML(x, i) {
 }
 function renderList() {
   const v = $("#vList");
-  if (state.loading && !state.all.length) { v.innerHTML = '<div class="skel"></div>'.repeat(5); return; }
   const list = filtered(); state.shown = list;
+  if (state.loading && !list.length) { v.innerHTML = '<div class="skel"></div>'.repeat(5); return; }
   const notes = [];
   if (state.locErr === "denied" && !state.dest) notes.push(`<div class="note warn">${ico("info")}<div>未取得定位，距離以${state.posTime ? "上次位置" : DEFAULT_POS.name}計算。<br>也可以在上方搜尋地點。</div><button class="btn sm" id="nHelp">開啟定位</button></div>`);
   else if (state.posReal && state.acc > 500 && !state.dest) notes.push(`<div class="note">${ico("info")}<div>定位精準度較差（±${fmtDist(state.acc)}），距離可能有誤差。到戶外或開啟 Wi‑Fi 會更準。</div></div>`);
@@ -689,7 +740,8 @@ function renderList() {
 }
 function setStatus() {
   const s = $("#status");
-  if (state.loading) { s.innerHTML = `搜尋${state.dest ? "目的地" : ""}附近的停車場…`; return; }
+  if (state.loading && !state.shown.length) { s.innerHTML = `搜尋${state.dest ? "目的地" : ""}附近的停車場…`; return; }
+  if (state.loading) { s.innerHTML = `<b>${state.shown.length}</b> 個停車場 · ${fmtDist(state.radius)} 內 · 更新中…`; return; }
   const list = state.shown;
   const live = list.filter(x => availOf(x)).length;
   const parts = [`<b>${list.length}</b> 個停車場`, `${fmtDist(state.radius)} 內`];
@@ -1197,8 +1249,8 @@ function renderMore() {
       <div class="sec tips"><h4>Android（Chrome）</h4><ol><li>點右上角「⋮」</li><li>選「安裝應用程式」或「加到主畫面」</li></ol></div>`);
   };
   $("#sClear").onclick = () => {
-    Object.keys(localStorage).filter(k => /^pk_(tdxP_|geoCache|last|tdxTok|ovIdx)/.test(k)).forEach(k => localStorage.removeItem(k));
-    osmCache.clear(); tdx.parks = {}; tdx.avail = {}; toast("已清除快取（收藏與停車位置保留）"); load();
+    Object.keys(localStorage).filter(k => /^pk_(tdxP_|geoCache|last|tdxTok|ovIdx|areas)/.test(k)).forEach(k => localStorage.removeItem(k));
+    tdx.parks = {}; tdx.avail = {}; toast("已清除快取（收藏與停車位置保留）"); load();
   };
 }
 function openFontSize() {
@@ -1281,7 +1333,7 @@ function init() {
     if (f === "ev") load({ quiet: true }); else render(true);
     if (f === "avail" && state.filters.has("avail") && !state.all.some(x => availOf(x))) toast("這一帶目前沒有即時車位資料");
   });
-  $("#refresh").onclick = () => { osmCache.clear(); load(); };
+  $("#refresh").onclick = () => load({ force: true });
   $("#vList").addEventListener("click", e => {
     const go = e.target.closest("[data-go]"); if (go) { e.stopPropagation(); const x = findItem(go.dataset.go); if (x) openNav(x); return; }
     const c = e.target.closest(".card"); if (c) openDetail(c.dataset.id);
@@ -1327,6 +1379,10 @@ function init() {
   if (at && at.length === 2 && at.every(Number.isFinite)) setDest({ lat: at[0], lng: at[1], name: sp.get("n") || "分享的位置" });
   const tab = { map: "Map", car: "Car", fav: "Fav", more: "More" }[sp.get("tab")];
   if (tab) switchTab(tab);
+  // 不等 GPS：上次位置在 6 小時內、或手機裡已有那一區的資料，就先搜尋（GPS 到了若在附近就不必重抓）
+  if (lp && !state.dest && !(last && Date.now() - last.t < 15 * 60e3 && meters(last.c, lp) < 200)) {
+    if (Date.now() - (lp.t || 0) < 6 * 3600e3 || areaFind(lp, Math.max(state.radius, 1000), state.veh)) load();
+  }
   checkPerm().then(() => { if (state.perm === "denied") locFail("denied"); else locate(false); });
   if (sp.get("park") === "1") setTimeout(() => { if (!store.get("car", null)) parkHere(null); else switchTab("Car"); }, 600);
   registerSW();

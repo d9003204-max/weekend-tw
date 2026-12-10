@@ -1,9 +1,9 @@
 // 找車位 Service Worker
-// - App 外殼：網路優先，失敗時讀快取（地下室收訊差也能打開、看到「我的車」）
+// - App 外殼：先用快取立刻打開，背景再向網路更新（收訊差也能秒開、看到「我的車」）
 // - 地圖圖磚：快取優先，最多保留 TILE_MAX 張
 // - 停車場資料、即時車位：不經過快取，一律即時查詢
 // - 新版本：先下載好，等使用者按「立即更新」才切換（頁面送 SKIP_WAITING）
-const VERSION = "1.3.1";
+const VERSION = "1.4.0";
 const CACHE = "parking-" + VERSION;
 const TILES = "parking-tiles";
 const TILE_MAX = 500;
@@ -42,8 +42,11 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (url.origin !== location.origin) return;
-  e.respondWith(
-    fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; })
-      .catch(async () => (await caches.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? caches.match("index.html") : Response.error()))
-  );
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: req.mode === "navigate" });
+    const net = fetch(req).then(r => { if (r.ok) cache.put(req, r.clone()); return r; }).catch(() => null);
+    if (hit) { e.waitUntil(net); return hit; }
+    return (await net) || (req.mode === "navigate" ? cache.match("index.html") : Response.error());
+  })());
 });
