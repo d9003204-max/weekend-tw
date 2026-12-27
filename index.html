@@ -564,6 +564,13 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       pk.target = "_blank";
       act.prepend(pk);
     }
+    if (ep){
+      const cc = el("a","act","🚐 車泊");
+      cc.href = "carcamp/?at=" + ep[0].toFixed(5) + "," + ep[1].toFixed(5) + "&n=" + encodeURIComponent(e.venue || e.title);
+      cc.setAttribute("aria-label", "找" + (e.venue || e.title) + "附近車泊點");
+      cc.target = "_blank";
+      act.insertBefore(cc, sv);
+    }
     act.prepend(navBtn(navUrl(e.venue || e.title, ep, null, cityName)));
     b.append(act);
     s.append(d,b);
