@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#e3f1fb">
 <meta name="description" content="找充電：開啟即定位，附近電動車充電站依距離排序，即時空槍數、快充／慢充、接頭規格篩選，沿途充電站、充電時間與費用試算，字體五段可調。">
 <title>找充電</title>
+<script>/* 從「週末去哪玩」進來時，顯示返回按鈕（iPhone 主畫面 App 沒有上一頁） */
+(function(){try{var q=new URLSearchParams(location.search);if(q.get("from")==="wk")sessionStorage.setItem("fromWk","1");if(!sessionStorage.getItem("fromWk"))return;
+document.addEventListener("DOMContentLoaded",function(){var a=document.createElement("a");a.href="../";a.id="wkBack";a.setAttribute("aria-label","返回週末去哪玩");a.textContent="‹ 週末去哪玩";
+a.style.cssText="position:fixed;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:2147483000;display:flex;align-items:center;min-height:44px;padding:0 14px 0 10px;background:#5b7f63;color:#fff;font:700 15px/1 -apple-system,system-ui,sans-serif;text-decoration:none;border-radius:0 22px 22px 0;box-shadow:0 2px 10px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent";
+a.onclick=function(){sessionStorage.removeItem("fromWk")};document.body.appendChild(a);});}catch(e){}})();</script>
 <script>try{var f=JSON.parse(localStorage.getItem("ev_fs"));if(f>=1&&f<=5)document.documentElement.dataset.fs=f;var t=JSON.parse(localStorage.getItem("ev_theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;if(JSON.parse(localStorage.getItem("ev_contrast")))document.documentElement.dataset.contrast="1"}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">

@@ -167,9 +167,9 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       <button type="button" class="fsbtn" data-fs="xl" style="font-size:23px">A</button>
     </div>
     <nav class="apps" aria-label="其他工具">
-      <a class="applink" href="evcharge/" target="_blank"><img src="evcharge/icons/icon-192.png" alt="" width="30" height="30">找充電</a>
-      <a class="applink" href="parking/" target="_blank"><img src="parking/icons/icon-192-v2.png" alt="" width="30" height="30">找停車</a>
-      <a class="applink" href="carcamp/" target="_blank"><img src="carcamp/icons/icon-192.png" alt="" width="30" height="30">找車泊</a>
+      <a class="applink" href="evcharge/?from=wk"><img src="evcharge/icons/icon-192.png" alt="" width="30" height="30">找充電</a>
+      <a class="applink" href="parking/?from=wk"><img src="parking/icons/icon-192-v2.png" alt="" width="30" height="30">找停車</a>
+      <a class="applink" href="carcamp/?from=wk"><img src="carcamp/icons/icon-192.png" alt="" width="30" height="30">找車泊</a>
     </nav>
   </header>
 
@@ -479,7 +479,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     sec.append(sh("所在地美食"));
     const more = el("a","act nav morelink","🍜 在 Google 地圖看附近美食 ↗"); more.href = gmSearch; more.target = "_blank"; more.rel = "noopener"; sec.append(more);
     sec.append(sh("所在地停車"));
-    const pk = el("a","act nav morelink","🅿️ 找附近停車位"); pk.href = "parking/"; pk.target = "_blank"; sec.append(pk);
+    const pk = el("a","act nav morelink","🅿️ 找附近停車位"); pk.href = "parking/?from=wk"; sec.append(pk);
 
     sec.append(sh("附近活動"));
     const when = el("div","when"); when.setAttribute("role","group"); when.setAttribute("aria-label","活動日期");
@@ -559,16 +559,14 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     const ep = evPos(e);
     if (ep){
       const pk = el("a","act","🅿️ 停車");
-      pk.href = "parking/?at=" + ep[0].toFixed(5) + "," + ep[1].toFixed(5) + "&n=" + encodeURIComponent(e.venue || e.title);
+      pk.href = "parking/?at=" + ep[0].toFixed(5) + "," + ep[1].toFixed(5) + "&n=" + encodeURIComponent(e.venue || e.title) + "&from=wk";
       pk.setAttribute("aria-label", "找" + (e.venue || e.title) + "附近停車場");
-      pk.target = "_blank";
       act.prepend(pk);
     }
     if (ep){
       const cc = el("a","act","🚐 車泊");
-      cc.href = "carcamp/?at=" + ep[0].toFixed(5) + "," + ep[1].toFixed(5) + "&n=" + encodeURIComponent(e.venue || e.title);
+      cc.href = "carcamp/?at=" + ep[0].toFixed(5) + "," + ep[1].toFixed(5) + "&n=" + encodeURIComponent(e.venue || e.title) + "&from=wk";
       cc.setAttribute("aria-label", "找" + (e.venue || e.title) + "附近車泊點");
-      cc.target = "_blank";
       act.insertBefore(cc, sv);
     }
     act.prepend(navBtn(navUrl(e.venue || e.title, ep, null, cityName)));
