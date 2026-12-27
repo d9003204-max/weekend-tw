@@ -6,11 +6,13 @@
 <meta name="theme-color" content="#e4f4ee">
 <meta name="description" content="找車位：開啟即定位，列出附近停車場並依距離排序，顯示即時剩餘車位、收費與營業時間，一鍵導航，還能記住你的車停在哪。">
 <title>找車位</title>
-<script>/* 從「週末去哪玩」進來時，顯示返回按鈕（iPhone 主畫面 App 沒有上一頁） */
+<script>/* 從「週末去哪玩」進來時，在右上角顯示返回按鈕（iPhone 主畫面 App 沒有上一頁） */
 (function(){try{var q=new URLSearchParams(location.search);if(q.get("from")==="wk")sessionStorage.setItem("fromWk","1");if(!sessionStorage.getItem("fromWk"))return;
-document.addEventListener("DOMContentLoaded",function(){var a=document.createElement("a");a.href="../";a.id="wkBack";a.setAttribute("aria-label","返回週末去哪玩");a.textContent="‹ 週末去哪玩";
-a.style.cssText="position:fixed;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:2147483000;display:flex;align-items:center;min-height:44px;padding:0 14px 0 10px;background:#5b7f63;color:#fff;font:700 15px/1 -apple-system,system-ui,sans-serif;text-decoration:none;border-radius:0 22px 22px 0;box-shadow:0 2px 10px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent";
-a.onclick=function(){sessionStorage.removeItem("fromWk")};document.body.appendChild(a);});}catch(e){}})();</script>
+document.addEventListener("DOMContentLoaded",function(){var a=document.createElement("a");a.href="../";a.id="wkBack";a.setAttribute("aria-label","返回週末去哪玩");a.textContent="‹ 週末";
+var css="display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:40px;padding:0 10px 0 8px;background:#5b7f63;color:#fff;font:700 14px/1 -apple-system,system-ui,sans-serif;white-space:nowrap;text-decoration:none;border-radius:999px;-webkit-tap-highlight-color:transparent;";
+var row=document.querySelector("header #loc");
+if(row){a.style.cssText=css+"margin-left:4px";row.appendChild(a);var g=row.querySelector(".grow");if(g){g.style.minWidth="0";var h=g.querySelector("h1");if(h)h.style.cssText+=";white-space:nowrap;overflow:hidden;text-overflow:ellipsis";}}else{a.style.cssText=css+"position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:2147483000;box-shadow:0 2px 10px rgba(0,0,0,.25)";document.body.appendChild(a);}
+a.onclick=function(){sessionStorage.removeItem("fromWk")};});}catch(e){}})();</script>
 <script>try{var f=JSON.parse(localStorage.getItem("pk_fs"));if(f==="s"||f==="l")document.documentElement.dataset.fs=f;var t=JSON.parse(localStorage.getItem("pk_theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://overpass-api.de" crossorigin>
 <link rel="preconnect" href="https://overpass.kumi.systems" crossorigin>
@@ -301,6 +303,6 @@ nav.tabs .dot{position:absolute;top:4px;right:calc(50% - 18px);width:9px;height:
 <div class="toast" id="toast"></div>
 <div class="upd" id="upd" hidden><span>有新版本</span><button id="updBtn">立即更新</button></div>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=1.4.2"></script>
+<script src="app.js?v=1.4.3"></script>
 </body>
 </html>
