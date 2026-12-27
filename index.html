@@ -168,9 +168,14 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       <button type="button" class="fsbtn" data-fs="lg" style="font-size:19px">A</button>
       <button type="button" class="fsbtn" data-fs="xl" style="font-size:23px">A</button>
     </div>
-    <a class="applink" href="evcharge/">
+    <a class="applink" href="evcharge/" target="_blank">
       <img src="evcharge/icons/icon-192.png" alt="" width="40" height="40">
       <span><b>⚡ 找充電</b><small>附近電動車充電站、即時空槍數、沿途充電</small></span>
+      <span class="go" aria-hidden="true">›</span>
+    </a>
+    <a class="applink" href="parking/" target="_blank">
+      <img src="parking/icons/icon-192-v2.png" alt="" width="40" height="40">
+      <span><b>🅿️ 找停車</b><small>附近停車場、即時剩餘車位、記錄我的車</small></span>
       <span class="go" aria-hidden="true">›</span>
     </a>
   </header>
@@ -480,6 +485,8 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     const gmSearch = "https://www.google.com/maps/search/" + encodeURIComponent("美食") + "/@" + here.lat.toFixed(5) + "," + here.lng.toFixed(5) + ",16z";
     sec.append(sh("所在地美食"));
     const more = el("a","act nav morelink","🍜 在 Google 地圖看附近美食 ↗"); more.href = gmSearch; more.target = "_blank"; more.rel = "noopener"; sec.append(more);
+    sec.append(sh("所在地停車"));
+    const pk = el("a","act nav morelink","🅿️ 找附近停車位"); pk.href = "parking/"; pk.target = "_blank"; sec.append(pk);
 
     sec.append(sh("附近活動"));
     const when = el("div","when"); when.setAttribute("role","group"); when.setAttribute("aria-label","活動日期");
@@ -556,7 +563,15 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     if (typeof e.url === "string" && e.url.startsWith("https://")){
       const a = el("a","act","活動資訊 ↗"); a.href = e.url; a.target = "_blank"; a.rel = "noopener"; act.append(a);
     }
-    act.prepend(navBtn(navUrl(e.venue || e.title, evPos(e), null, cityName)));
+    const ep = evPos(e);
+    if (ep){
+      const pk = el("a","act","🅿️ 停車");
+      pk.href = "parking/?at=" + ep[0].toFixed(5) + "," + ep[1].toFixed(5) + "&n=" + encodeURIComponent(e.venue || e.title);
+      pk.setAttribute("aria-label", "找" + (e.venue || e.title) + "附近停車場");
+      pk.target = "_blank";
+      act.prepend(pk);
+    }
+    act.prepend(navBtn(navUrl(e.venue || e.title, ep, null, cityName)));
     b.append(act);
     s.append(d,b);
     return s;
