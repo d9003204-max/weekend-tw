@@ -8,6 +8,15 @@
 <title>找充電</title>
 <script>/* 從「週末去哪玩」進來時，在右上角顯示返回按鈕（iPhone 主畫面 App 沒有上一頁） */
 (function(){try{var q=new URLSearchParams(location.search);if(q.get("from")==="wk")sessionStorage.setItem("fromWk","1");if(!sessionStorage.getItem("fromWk"))return;
+/* 套用週末去哪玩剛取得的位置（?me=緯度,經度,精準度,時間）：先用它立刻顯示，GPS 隨後照常更新 */
+var me=(q.get("me")||"").split(",").map(Number);
+if(me.length>=4&&me.every(isFinite)&&Math.abs(me[0])<=90&&Math.abs(me[1])<=180)sessionStorage.setItem("wkMe",JSON.stringify({lat:me[0],lng:me[1],acc:me[2]||50,t:me[3]}));
+var wm=null;try{wm=JSON.parse(sessionStorage.getItem("wkMe")||"null")}catch(e){}
+var g=navigator.geolocation;
+if(wm&&g&&Date.now()-wm.t<10*60e3){var t0=Date.now(),ug=0,uw=0,gcp=g.getCurrentPosition.bind(g),wp=g.watchPosition.bind(g);
+var fake=function(){return{coords:{latitude:wm.lat,longitude:wm.lng,accuracy:wm.acc,altitude:null,altitudeAccuracy:null,heading:null,speed:null},timestamp:wm.t}};
+g.getCurrentPosition=function(s,e,o){if(!ug&&Date.now()-t0<20000){ug=1;setTimeout(function(){s(fake())},0);return}return gcp(s,e,o)};
+g.watchPosition=function(s,e,o){if(!uw&&Date.now()-t0<20000){uw=1;setTimeout(function(){s(fake())},0)}return wp(s,e,o)};}
 document.addEventListener("DOMContentLoaded",function(){var a=document.createElement("a");a.href="../";a.id="wkBack";a.setAttribute("aria-label","返回週末去哪玩");a.textContent="‹ 週末";
 var css="display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:40px;padding:0 10px 0 8px;background:#5b7f63;color:#fff;font:700 14px/1 -apple-system,system-ui,sans-serif;white-space:nowrap;text-decoration:none;border-radius:999px;-webkit-tap-highlight-color:transparent;";
 var row=document.querySelector("header #loc");

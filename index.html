@@ -234,13 +234,21 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     if (!canLocate) return;
     locState = "locating"; render();
     navigator.geolocation.getCurrentPosition(pos => {
-      here = { lat: pos.coords.latitude, lng: pos.coords.longitude, t: Date.now() };
+      here = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 50), t: Date.now() };
       store.set("here", here); locState = "ok"; render(); refreshLive();
     }, err => {
       locState = err && err.code === 1 ? "denied" : "failed"; render();
       if (here) refreshLive();
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   }
+  // 進入找充電／找停車／找車泊時，把剛取得的位置帶過去（?me=緯度,經度,精準度,時間），不必再定位一次
+  document.addEventListener("click", ev => {
+    const a = ev.target.closest && ev.target.closest('a[href*="from=wk"]');
+    if (!a || locState !== "ok" || !here || Date.now() - here.t > 10 * 60e3) return;
+    const u = new URL(a.href);
+    u.searchParams.set("me", [here.lat.toFixed(6), here.lng.toFixed(6), here.acc || 50, here.t].join(","));
+    a.href = u.href;
+  }, true);
   let saved = new Set(store.get("saved") || []);
 
   // Live data, fetched on every launch and every 重新定位:
