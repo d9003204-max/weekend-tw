@@ -486,8 +486,6 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     const gmSearch = "https://www.google.com/maps/search/" + encodeURIComponent("美食") + "/@" + here.lat.toFixed(5) + "," + here.lng.toFixed(5) + ",16z";
     sec.append(sh("所在地美食"));
     const more = el("a","act nav morelink","🍜 在 Google 地圖看附近美食 ↗"); more.href = gmSearch; more.target = "_blank"; more.rel = "noopener"; sec.append(more);
-    sec.append(sh("所在地停車"));
-    const pk = el("a","act nav morelink","🅿️ 找附近停車位"); pk.href = "parking/?from=wk"; sec.append(pk);
 
     sec.append(sh("附近活動"));
     const when = el("div","when"); when.setAttribute("role","group"); when.setAttribute("aria-label","活動日期");
