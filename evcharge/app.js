@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.4.2";
-const RELEASED = "2026-12-09";
+const VERSION = "1.5.0";
+const RELEASED = "2026-12-29";
 const CHANGELOG = [
+  ["1.5.0", "2026-12-29", "顯示充電費用：每個站列出每度／每分鐘價格（快充、慢充分開），可依「費用低」排序；試算充電費會自動帶入該站費率；自己新增的站也可以填費用"],
   ["1.4.2", "2026-12-09", "新增充電站時可以在上方輸入地址，地圖會移到那裡；也可以直接點地圖選位置，地址自動帶入"],
   ["1.4.1", "2026-12-09", "修正 TDX 充電站要等很久才出現：站點先列出，即時空槍數隨後補上"],
   ["1.4.0", "2026-12-08", "可以自己新增資料裡沒有的充電站（例如新開的 EVOASIS 超級綠洲），只存在自己的手機；車款新增 Foxtron Cavira（CCS2）"],
@@ -717,6 +718,15 @@ async function refreshLive() {
 }
 
 /* ---------- 篩選與排序 ---------- */
+// 依費用排序：換算成每度約多少錢（每分／每小時以該站功率估算），沒有費率的排最後
+function priceKey(x) {
+  const ri = rateInfo(x); if (!ri) return 1e6; if (ri.free) return 0;
+  const f = state.filters, want = f.has("dc") && !f.has("ac") ? "dc" : f.has("ac") && !f.has("dc") ? "ac" : null;
+  const p = (want ? ri[want] : null) ?? ri.best;
+  if (ri.unit === "kwh") return p;
+  const kw = Math.min(x.maxKw || (x.hasDC ? 60 : 7), x.hasDC ? car.dcKw : car.acKw) * (x.hasDC ? .7 : .9);
+  return ri.unit === "min" ? p * 60 / kw : p / kw;
+}
 const fitsCar = x => car.conns.length && x.conns.some(c => car.conns.includes(c.t));
 const visible = x => settings.showUnknown || x.conns.length || x.live;
 function connOk(c) {
@@ -752,9 +762,98 @@ function filtered(list = state.all, ignoreRadius, opIgnore) {
     dist: (a, b) => key(a) - key(b),
     avail: (a, b) => (liveOf(b)?.free ?? -1) - (liveOf(a)?.free ?? -1) || key(a) - key(b),
     power: (a, b) => (b.maxKw || 0) - (a.maxKw || 0) || key(a) - key(b),
+    price: (a, b) => priceKey(a) - priceKey(b) || key(a) - key(b),
   }[state.sort] || ((a, b) => key(a) - key(b));
   const penalty = x => { const l = liveOf(x); return (isOpen(x.hours) === false ? 2 : 0) + (l && l.free === 0 ? 1 : 0); };
   return out.sort((a, b) => penalty(a) - penalty(b) || by(a, b));
+}
+
+/* ---------- 充電費用：從費率文字整理出每度／每分／每小時價格 ---------- */
+// TDX 的費率是各營運商自填的文字，例如「計度/固定/快充12元每度, 計度/固定/慢充 8 元每度」「計分/5 元每分」「計時/每30分鐘20元」
+const N = "(\\d+(?:\\.\\d+)?)";
+const RATE_RE = [
+  ["kwh", new RegExp(`${N}度電?${N}元`, "g"), m => m[2] / m[1]],
+  ["kwh", new RegExp(`${N}元\\/${N}度`, "g"), m => m[1] / m[2]],
+  ["kwh", new RegExp(`${N}元(?:DC|AC)?(?:\\d+(?:\\.\\d+)?kW)?(?:\\/|每|一)?(?:每)?度`, "gi"), m => +m[1]],
+  ["kwh", new RegExp(`(?:每|一)度電?${N}元`, "g"), m => +m[1]],
+  ["kwh", new RegExp(`(?:\\$|NT\\$?)${N}(?:元)?\\/(?:度|kWh)`, "gi"), m => +m[1]],
+  ["kwh", new RegExp(`${N}元\\/kWh`, "gi"), m => +m[1]],
+  ["hr", new RegExp(`每半小時收?${N}元`, "g"), m => m[1] * 2],
+  ["min", new RegExp(`每${N}分鐘?${N}元`, "g"), m => m[2] / m[1]],
+  ["min", new RegExp(`${N}元(?:\\/|每)(?:每)?分`, "g"), m => +m[1]],
+  ["min", new RegExp(`每分鐘?${N}元`, "g"), m => +m[1]],
+  ["hr", new RegExp(`${N}元(?:\\/|每)${N}(?:小)?時`, "g"), m => m[1] / m[2]],
+  ["hr", new RegExp(`${N}元(?:\\/|每)(?:每)?(?:小時|時)`, "g"), m => +m[1]],
+  ["hr", new RegExp(`每小時${N}元`, "g"), m => +m[1]],
+];
+const RATE_MAX = { kwh: 40, min: 30, hr: 300 };
+const rateCache = new Map();
+function parseRate(text) {
+  if (!text) return null;
+  if (rateCache.has(text)) return rateCache.get(text);
+  const r = { free: false, kwh: { dc: [], ac: [], any: [] }, min: { dc: [], ac: [], any: [] }, hr: { dc: [], ac: [], any: [] } };
+  let zero = false;
+  const t = text.replace(/\d{1,2}[:：]\d{2}/g, "").replace(/\s+/g, "").replace(/[：:](?=\d+元)/g, "");
+  // 依逗號、分號分段，每段看是快充還是慢充
+  let ctx = "any", prevPrice = false;
+  for (const seg of t.split(/[,，;；、。]|(?=計[度分時])/)) {
+    if (!seg || /久佔|佔位|占位|逾時|停車費/.test(seg)) continue; // 久佔費、停車費不算充電費
+    // 「AC/計度/…」這種前綴單獨成段時，沿用到下一段；前一段已有價格才重設
+    if (/超快充|快充|DC|直流/i.test(seg)) ctx = "dc"; else if (/慢充|AC|交流/i.test(seg)) ctx = "ac"; else if (/^計/.test(seg) && prevPrice) ctx = "any";
+    prevPrice = /\d元/.test(seg);
+    // 一段內同時有快充與慢充（「慢充8元每度/快充12元每度」）時，再細分
+    const parts = /快充.*慢充|慢充.*快充/.test(seg) ? seg.split(/(?=超快充|快充|慢充)/) : [seg];
+    for (const part of parts) {
+      const c = /快充|DC|直流/i.test(part) ? "dc" : /慢充|AC|交流/i.test(part) ? "ac" : ctx;
+      const used = [];
+      const bare = /^計度/.test(part) ? "kwh" : /^計分/.test(part) ? "min" : null;
+      for (const [u, re, f] of RATE_RE) {
+        for (const m of part.matchAll(re)) {
+          if (used.some(([a, b]) => m.index < b && m.index + m[0].length > a)) continue;
+          const v = f(m);
+          if (v === 0) zero = true;
+          if (v > 0 && v <= RATE_MAX[u]) { r[u][c].push(Math.round(v * 100) / 100); used.push([m.index, m.index + m[0].length]); }
+        }
+      }
+      // 「計度/尖峰/07:00-22:00 10元」沒寫單位：依開頭的計度／計分判斷
+      if (bare && !used.length) for (const m of part.matchAll(new RegExp(`(?<![\\d:])${N}元`, "g"))) { const v = +m[1]; if (v > 0 && v <= RATE_MAX[bare]) r[bare][c].push(v); }
+    }
+  }
+  const any = ["kwh", "min", "hr"].some(u => r[u].dc.length + r[u].ac.length + r[u].any.length);
+  if (!any && (zero || /免費|不收費|免收|尚未收費/.test(t))) r.free = true;
+  const out = any || r.free ? r : null;
+  rateCache.set(text, out);
+  return out;
+}
+const UNIT_ZH = { kwh: "元/度", min: "元/分", hr: "元/時" };
+const fmtP = v => (Math.round(v * 10) / 10).toString();
+const range = a => { const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? fmtP(lo) : `${fmtP(lo)}–${fmtP(hi)}`; };
+// 給卡片與詳細頁用的簡短說明；want = "dc"／"ac" 時優先列出那一種
+function rateInfo(x) {
+  if (x.fee === false && !x.rate) return { short: "免費", lines: ["免費"], free: true, best: 0 };
+  const r = parseRate(x.rate);
+  if (!r) return null;
+  if (r.free) return { short: "免費", lines: ["免費"], free: true, best: 0 };
+  const lines = [];
+  let short = "", best = null, unit = null, dcP = null, acP = null;
+  for (const u of ["kwh", "min", "hr"]) {
+    const g = r[u]; if (!g.dc.length && !g.ac.length && !g.any.length) continue;
+    unit ||= u;
+    const dc = g.dc.length ? g.dc : [], ac = g.ac.length ? g.ac : [], an = g.any;
+    if (dc.length) lines.push(`快充 ${range(dc)} ${UNIT_ZH[u]}`);
+    if (ac.length) lines.push(`慢充 ${range(ac)} ${UNIT_ZH[u]}`);
+    if (an.length) lines.push(`${dc.length || ac.length ? "其他時段 " : ""}${range(an)} ${UNIT_ZH[u]}`);
+    if (u === unit) {
+      const all = [...dc, ...ac, ...an];
+      short = dc.length && ac.length ? `快充 ${range(dc)}・慢充 ${range(ac)} ${UNIT_ZH[u]}` : `${range(all)} ${UNIT_ZH[u]}`;
+      best = Math.min(...all);
+      dcP = dc.length ? Math.min(...dc) : null; acP = ac.length ? Math.min(...ac) : null;
+      if (!dcP && !acP) dcP = acP = Math.min(...an);
+      else { if (!dcP && an.length) dcP = Math.min(...an); if (!acP && an.length) acP = Math.min(...an); }
+    }
+  }
+  const multi = /尖峰|離峰|時段/.test(x.rate);
+  return { short: short + (multi ? "（分時段）" : ""), lines, unit, best, dc: dcP, ac: acP, multi };
 }
 
 /* ---------- 畫面：卡片 ---------- */
@@ -799,6 +898,7 @@ function cardHTML(x, i) {
       ${companyLabel(x) ? `<div class="co">${x.company || x.opType === 3 ? "🏢" : "🏛"} ${esc(companyLabel(x))}</div>` : ""}
       <div class="meta">${x.addr ? `<span>${esc(x.addr)}</span>` : ""}</div>
       <div class="conns">${connChips(x)}</div>
+      ${(() => { const ri = rateInfo(x); return ri ? `<div class="price${ri.free ? " free" : ""}">💲 ${esc(ri.short)}</div>` : ""; })()}
       <div class="tags">${tagsOf(x)}</div>
     </div>
     <div class="cside">
@@ -919,8 +1019,10 @@ function openDetail(id) {
   }).join("") : `<tr><td class="dim">這個站沒有註明接頭規格</td></tr>`;
   const kv = [];
   if (x.addr) kv.push(["地址", esc(x.addr)]);
-  if (x.rate) kv.push(["充電費", esc(x.rate)]);
+  const ri = rateInfo(x);
+  if (x.rate) kv.push(["充電費", `${ri && !ri.free ? `<b>${ri.lines.map(esc).join("<br>")}</b>${ri.multi ? `<br><span class="dim">依時段不同（尖峰／離峰）</span>` : ""}<br><span class="dim">${esc(x.rate)}</span>` : esc(x.rate)}`]);
   else if (x.fee === false) kv.push(["充電費", "免費"]);
+  else kv.push(["充電費", `<span class="dim">沒有提供，請以營運商 App 或現場公告為準</span>`]);
   if (x.parkRate) kv.push(["停車費", esc(x.parkRate)]);
   if (x.hours) kv.push(["營業", `${esc(hoursZh(x.hours))}${o === true ? ' <span class="tag g">營業中</span>' : o === false ? ' <span class="tag r">休息中</span>' : ""}`]);
   if (x.floors) kv.push(["樓層", esc(x.floors)]);
@@ -975,7 +1077,7 @@ function openDetail(id) {
   $("#dFav").onclick = () => { toggleFav(x); openDetail(id); };
   $("#dShare").onclick = () => share(x);
   $("#dMap").onclick = () => { closeSheet(); switchTab("Map"); setTimeout(() => { map.setView([x.lat, x.lng], 17); renderMap(true); }, 80); };
-  $("#dCalc").onclick = () => { closeSheet(); calcFor = { kw: x.maxKw, name: x.name, dc: x.hasDC }; switchTab("Car"); setTimeout(() => $("#calcSec")?.scrollIntoView({ behavior: "smooth" }), 60); };
+  $("#dCalc").onclick = () => { closeSheet(); const ri = rateInfo(x); calcFor = { kw: x.maxKw, name: x.name, dc: x.hasDC, price: ri ? (ri.free ? 0 : (x.hasDC ? ri.dc : ri.ac) ?? ri.best) : null, unit: ri?.unit || (ri?.free ? car.priceUnit : null) }; switchTab("Car"); setTimeout(() => $("#calcSec")?.scrollIntoView({ behavior: "smooth" }), 60); };
   $("#dLog").onclick = () => openLogForm({ name: x.name, id: x.id });
   if (map && state.tab === "Map") renderMap(true);
 }
@@ -1077,9 +1179,11 @@ function openMyForm(x) {
     <div class="field"><span>充電槍（勾選有的種類，功率可不填）</span>${rowsHTML}</div>
     <label class="field"><span>地址</span><input id="myAddr" value="${esc(old?.addr || x.addr || "")}"></label>
     <label class="field"><span>營業時間</span><input id="myHours" value="${esc(old?.hours || "")}" placeholder="例如：24/7"></label>
-    <label class="field"><span>費率</span><input id="myRate" value="${esc(old?.rate || "")}"></label>
+    <label class="field"><span>充電費用</span><input id="myRate" value="${esc(old?.rate || "")}" placeholder="例如：快充每度 12 元、慢充每度 8 元"><small class="dim" id="myRateP"></small></label>
     <label class="field"><span>備註</span><input id="myNote" value="${esc(old?.note || "")}"></label>
     <div class="btns"><button class="btn" data-close>取消</button><button class="btn pri" id="mySave">儲存</button></div>`);
+  const rp = () => { const ri = rateInfo({ rate: $("#myRate").value }); $("#myRateP").textContent = ri ? "會顯示為：" + ri.short : $("#myRate").value ? "看不懂這個寫法，會照原文顯示" : ""; };
+  $("#myRate").addEventListener("input", rp); rp();
   $("#sheet").querySelectorAll(".myconn input[type=number]").forEach(i => i.addEventListener("input", () => { i.closest(".myconn").querySelector("input[type=checkbox]").checked = true; }));
   $("#myMove") && ($("#myMove").onclick = () => startAddMy(x));
   $("#mySave").onclick = () => {
@@ -1344,6 +1448,8 @@ function renderCar() {
   const cf = calcFor || {};
   const calc = store.get("calc", { from: 20, to: 80, kw: cf.kw || (car.conns.some(c => CT[c].dc) ? 60 : 7), dc: cf.dc ?? true });
   if (cf.kw) { calc.kw = Math.round(cf.kw); calc.dc = !!cf.dc; }
+  // 從充電站帶入費率（只用在這次試算，不改「我的車」預設費率）
+  const price = cf.price != null ? cf.price : car.price, unit = cf.price != null ? cf.unit : car.priceUnit;
   v.innerHTML = `
     <div class="sec">
       <h3>🚗 我的車</h3>
@@ -1368,7 +1474,7 @@ function renderCar() {
       <div class="field"><span>充電樁</span><div class="pick" id="kType"><button data-dc="1" class="${calc.dc ? "on" : ""}">⚡ 快充 DC</button><button data-dc="0" class="${!calc.dc ? "on" : ""}">🔌 慢充 AC</button></div></div>
       <div class="grid2">
         <label class="field"><span>充電樁功率（kW）</span><input id="kKw" type="number" inputmode="decimal" min="1" max="400" value="${calc.kw}"></label>
-        <label class="field"><span>費率</span><div class="row"><input id="kPrice" type="number" inputmode="decimal" min="0" step="0.1" value="${car.price}" style="flex:1;min-width:0"><select id="kUnit" style="width:auto">${[["kwh", "元/度"], ["min", "元/分"], ["hr", "元/時"]].map(([k, l]) => `<option value="${k}" ${car.priceUnit === k ? "selected" : ""}>${l}</option>`).join("")}</select></div></label>
+        <label class="field"><span>費率</span><div class="row"><input id="kPrice" type="number" inputmode="decimal" min="0" step="0.1" value="${price}" style="flex:1;min-width:0"><select id="kUnit" style="width:auto">${[["kwh", "元/度"], ["min", "元/分"], ["hr", "元/時"]].map(([k, l]) => `<option value="${k}" ${unit === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>${cf.price != null ? `<small class="dim">已帶入這個站的費率</small>` : ""}</label>
       </div>
       <div class="calcout" id="kOut"></div>
       <p class="dim" style="margin:10px 0 0">估算值：快充在電量高時會自動降速（約 80% 以上明顯變慢），實際時間依車款、電池溫度與充電站而定。</p>
@@ -1376,14 +1482,19 @@ function renderCar() {
 
     <div class="sec" id="logSec">${logHTML()}</div>`;
   calcFor = null;
+  let fromStation = cf.price != null;
+  ["kPrice", "kUnit"].forEach(i => $("#" + i).addEventListener("input", () => { fromStation = false; }, true));
   const upd = () => {
     car.cap = +$("#cCap").value || car.cap; car.kmPerKwh = +$("#cEff").value || car.kmPerKwh;
     car.acKw = +$("#cAc").value || car.acKw; car.dcKw = +$("#cDc").value || car.dcKw;
-    car.price = +$("#kPrice").value || 0; car.priceUnit = $("#kUnit").value; saveCar();
+    // 從充電站帶入的費率只用於這次試算；自己改過費率才存成預設
+    calc.price = +$("#kPrice").value || 0; calc.unit = $("#kUnit").value;
+    if (!fromStation) { car.price = calc.price; car.priceUnit = calc.unit; }
+    saveCar();
     calc.from = +$("#kFrom").value; calc.to = +$("#kTo").value; calc.kw = +$("#kKw").value || calc.kw;
     if (calc.to <= calc.from) { calc.to = Math.min(100, calc.from + 1); $("#kTo").value = calc.to; }
     $("#vFrom").textContent = calc.from + "%"; $("#vTo").textContent = calc.to + "%";
-    store.set("calc", { ...calc });
+    const { price: _p, unit: _u, ...keep } = calc; store.set("calc", keep);
     const r = estimate(calc);
     $("#kOut").innerHTML = `<div><b>${fmtMin(r.min)}</b><span>預估充電時間</span></div><div><b>${r.cost != null ? money(r.cost) : "—"}</b><span>預估費用</span></div>
       <div><b>${r.kwh.toFixed(1)}</b><span>充入電量（度）</span></div><div><b>${Math.round(r.km)}</b><span>約可多跑（km）</span></div>
@@ -1427,7 +1538,8 @@ function estimate(c) {
     min += e / (peak * f) * 60;
   }
   const grid = kwh / eff;
-  const cost = car.price ? (car.priceUnit === "kwh" ? grid * car.price : car.priceUnit === "min" ? min * car.price : min / 60 * car.price) : null;
+  const price = c.price ?? car.price, unit = c.unit || car.priceUnit;
+  const cost = price ? (unit === "kwh" ? grid * price : unit === "min" ? min * price : min / 60 * price) : null;
   return { min, kwh, grid, cost, km: kwh * car.kmPerKwh, avgKw: min ? kwh / (min / 60) : 0, limitBy };
 }
 function logHTML() {
