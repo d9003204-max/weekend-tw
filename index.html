@@ -75,6 +75,11 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .stub .date{border-bottom:2px dashed var(--line);padding:8px 14px;display:flex;flex-direction:row;align-items:baseline;gap:8px;background:var(--bg)}
 .stub .date .d{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;line-height:1.2}
 .stub .date .w{font-size:.8rem;color:var(--muted)}
+.stub .date .wx{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:4px;font-size:.87rem;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stub .date .wx:empty{display:none}
+.stub .date .wx .ic{font-size:1.25rem;line-height:1}
+.stub .date .wx .dd{color:var(--muted);font-size:.8rem}
+.stub .date .wx .rain{color:#2b6cb0}
 .stub .body{padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .stub .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{font-size:.8rem;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
@@ -325,6 +330,65 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
   }
   const fits = (e, w) => { const r = rangeOf(e); if (!r) return w === "all"; if (r[1] < day0(new Date())) return false; const win = windowOf(w); return !win || (r[0] <= win[1] && r[1] >= win[0]); };
 
+  // ---- 活動當地天氣：Open-Meteo 每日預報（免金鑰），座標取到 0.1 度合併查詢，快取 3 小時 ----
+  const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  function weatherDay(e, near){
+    const r = rangeOf(e); if (!r) return null;
+    const t = day0(new Date()); let d = r[0] > t ? day0(r[0]) : t;
+    const win = near && windowOf(evWhen); if (win && win[0] > d) d = day0(win[0]);
+    if (d > r[1] || d - t > 15 * 864e5) return null;
+    const multi = r[1] - r[0] > 864e5;
+    const lbl = !multi ? "" : (d - t === 0 ? "今天" : d - t === 864e5 ? "明天" : (d.getMonth() + 1) + "/" + d.getDate());
+    return { day: ymd(d), lbl };
+  }
+  const WX = c => c === 0 ? ["☀️","晴"] : c === 1 ? ["🌤️","晴時多雲"] : c === 2 ? ["⛅","多雲"] : c === 3 ? ["☁️","陰"]
+    : c === 45 || c === 48 ? ["🌫️","有霧"] : c >= 51 && c <= 57 ? ["🌦️","毛毛雨"] : c >= 61 && c <= 67 ? [c >= 65 ? "🌧️" : "🌧️", c >= 65 ? "大雨" : "下雨"]
+    : c >= 71 && c <= 77 ? ["🌨️","下雪"] : c >= 80 && c <= 82 ? ["🌦️","陣雨"] : c >= 95 ? ["⛈️","雷雨"] : ["🌡️","天氣"];
+  let wxCache = store.get("wx") || { at: 0, locs: {} };
+  if (Date.now() - wxCache.at > 3 * 3600e3) wxCache = { at: 0, locs: {} };
+  let wxTimer = null, wxBusy = false, wxFailAt = 0;
+  function queueWx(){ if (!wxTimer) wxTimer = setTimeout(() => { wxTimer = null; fillWx(); }, 0); }
+  function paintWx(){
+    document.querySelectorAll(".stub .wx[data-k]").forEach(w => {
+      const v = wxCache.locs[w.dataset.k] && wxCache.locs[w.dataset.k][w.dataset.day];
+      if (!v || w.dataset.done === w.dataset.k + w.dataset.day) return;
+      const [code, hi, lo, pop] = v, [ic, txt] = WX(code);
+      w.textContent = "";
+      if (w.dataset.lbl) w.append(el("span","dd", w.dataset.lbl));
+      const i = el("span","ic", ic); i.setAttribute("aria-hidden","true"); w.append(i);
+      w.append(el("span",null, Math.round(hi) + "°/" + Math.round(lo) + "°"));
+      if (pop != null && pop >= 20) w.append(el("span","rain","☔" + pop + "%"));
+      w.title = (w.dataset.lbl ? w.dataset.lbl + " " : "") + txt + "，" + Math.round(lo) + "～" + Math.round(hi) + " 度" + (pop != null ? "，降雨機率 " + pop + "%" : "");
+      w.setAttribute("aria-label", "天氣：" + w.title);
+      w.dataset.done = w.dataset.k + w.dataset.day;
+    });
+  }
+  async function fillWx(){
+    paintWx();
+    if (wxBusy || Date.now() - wxFailAt < 60e3) return;
+    const need = [...new Set([...document.querySelectorAll(".stub .wx[data-k]")].filter(w => !(wxCache.locs[w.dataset.k] && wxCache.locs[w.dataset.k][w.dataset.day])).map(w => w.dataset.k))];
+    if (!need.length) return;
+    wxBusy = true;
+    try {
+      for (let i = 0; i < need.length; i += 50){
+        const part = need.slice(i, i + 50);
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + part.map(k => k.split(",")[0]).join(",") + "&longitude=" + part.map(k => k.split(",")[1]).join(",")
+          + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=16";
+        const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+        let j = await r.json(); if (!Array.isArray(j)) j = [j];
+        j.forEach((o, n) => {
+          const dl = o && o.daily; if (!dl || !dl.time) return;
+          const m = {}; dl.time.forEach((t, x) => { if (dl.weather_code[x] != null) m[t] = [dl.weather_code[x], dl.temperature_2m_max[x], dl.temperature_2m_min[x], dl.precipitation_probability_max ? dl.precipitation_probability_max[x] : null]; });
+          wxCache.locs[part[n]] = m;
+        });
+      }
+      if (!wxCache.at) wxCache.at = Date.now();
+      store.set("wx", wxCache);
+    } catch (err) { wxFailAt = Date.now(); }
+    wxBusy = false;
+    paintWx();
+  }
+
   function refreshLive(){
     if (!here) return;
     evState = "loading"; showAllLive = false; render();
@@ -538,6 +602,12 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
     const d = el("div","date");
     d.append(el("span","d", e.date || "—"));
     if (e.weekday) d.append(el("span","w", e.weekday));
+    const wxDay = weatherDay(e, near);
+    if (wxDay && evPos(e)){
+      const w = el("span","wx"); const p = evPos(e);
+      w.dataset.k = p[0].toFixed(1) + "," + p[1].toFixed(1); w.dataset.day = wxDay.day; w.dataset.lbl = wxDay.lbl;
+      d.append(w); queueWx();
+    }
     const b = el("div","body");
     const top = el("div","top");
     if (near){
