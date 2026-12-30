@@ -22,7 +22,7 @@ var css="display:inline-flex;align-items:center;justify-content:center;flex:none
 var row=document.querySelector("header .brandrow");
 if(row){a.style.cssText=css+"margin-left:4px";row.appendChild(a);var g=row.querySelector(".grow");if(g){g.style.minWidth="0";var h=g.querySelector("h1");if(h)h.style.cssText+=";white-space:nowrap;overflow:hidden;text-overflow:ellipsis";}}else{a.style.cssText=css+"position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:2147483000;box-shadow:0 2px 10px rgba(0,0,0,.25)";document.body.appendChild(a);}
 a.onclick=function(){sessionStorage.removeItem("fromWk")};});}catch(e){}})();</script>
-<script>try{var f=JSON.parse(localStorage.getItem("cc_fs"));if(f==="s"||f==="l")document.documentElement.dataset.fs=f;var t=JSON.parse(localStorage.getItem("cc_theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var f=JSON.parse(localStorage.getItem("cc_fs"));if(f==="s"||f==="l")document.documentElement.dataset.fs=f;var t=JSON.parse(localStorage.getItem("cc_theme"));if(t==="light"||t==="dark"||t==="night")document.documentElement.dataset.theme=t;if(t==="night")document.querySelector('meta[name="theme-color"]').content="#140e0a"}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
@@ -277,6 +277,178 @@ html[data-fs="l"] .fab .ico{width:26px;height:26px}
 .fsprev b{display:block;font-size:1rem}
 .fsprev span{font-size:.78rem;color:var(--muted)}
 @media (min-width:600px){.card h3{font-size:1.0312rem}.grid{grid-template-columns:repeat(8,1fr)}}
+
+/* ---------- v1.3 ---------- */
+:root{--t-pp:#e08a2c;--t-gp:#2f8f6f;--t-bath:#7a5bc4;--t-lodge:#9a6b3f;--t-shop:#c4506a}
+:root[data-theme="dark"],:root[data-theme="night"]{--t-pp:#f0a34d;--t-gp:#4fb592;--t-bath:#a48ae6;--t-lodge:#c89a6a;--t-shop:#e47a90}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--t-pp:#f0a34d;--t-gp:#4fb592;--t-bath:#a48ae6;--t-lodge:#c89a6a;--t-shop:#e47a90}}
+.t-pp{--tc:var(--t-pp)}.t-gp{--tc:var(--t-gp)}.t-bath{--tc:var(--t-bath)}.t-lodge{--tc:var(--t-lodge)}.t-shop{--tc:var(--t-shop)}
+.tl{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--tc,var(--muted));white-space:nowrap}
+.tl i{width:9px;height:9px;border-radius:50%;background:var(--tc,var(--muted));flex:none}
+/* 卡片：名稱與距離同一行放大，第二行類型與地點，第三行重點設施 */
+.card{display:flex;flex-direction:column;gap:6px;padding:13px 14px 13px 16px;position:relative;overflow:hidden;border:0}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--tc,var(--line))}
+.card.t-pp{box-shadow:var(--shadow),inset 0 0 0 1.5px color-mix(in srgb,var(--t-pp) 45%,transparent)}
+.c-top{display:flex;gap:10px;align-items:flex-start;width:100%}
+.c-top h3{flex:1;min-width:0;font-size:1.0625rem;line-height:1.35;margin:0;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c-dist{flex:none;display:flex;align-items:baseline;gap:3px;white-space:nowrap}
+.c-dist b{font-family:var(--f-mono);font-size:1.375rem;line-height:1.1;font-weight:500}
+.c-dist span{font-size:.75rem;color:var(--muted)}
+.c-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:.8125rem;color:var(--muted);width:100%}
+.c-sub .how{margin-left:auto;white-space:nowrap}
+.c-sub em{font-style:normal}.c-sub em.ok{color:var(--teal);font-weight:700}.c-sub em.warn{color:var(--danger)}
+.c-am{display:flex;flex-wrap:wrap;gap:5px;width:100%}
+.c-am .am{background:var(--surface-2);color:var(--ink);font-size:.75rem;padding:2px 7px;border-radius:7px;gap:4px}
+.c-am .am .ico{width:.875rem;height:.875rem;color:var(--teal)}
+.c-am .am.none,.c-am .am.amore{color:var(--muted)}
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:.6875rem;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.tag .ico{width:.75rem;height:.75rem;stroke-width:2.6}
+.tag.new{background:#e2483d;color:#fff;border-color:#e2483d}
+.tag.vis{background:var(--teal-soft);color:var(--teal);border-color:transparent}
+.c-bad{display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--danger)}
+.c-bad .ico{width:.875rem;height:.875rem}
+.card.dimmed>:not(.c-bad){opacity:.55}
+.card.dimmed::before{opacity:.45}
+/* 篩選按鈕與已選條件 */
+.fbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;font-size:.8438rem;font-weight:700;color:var(--ink)}
+.fbtn .ico{width:1rem;height:1rem}
+.fbtn.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.fbtn .fc:empty{display:none}
+.fbtn .fc{background:#fff;color:var(--teal);border-radius:999px;min-width:1.25rem;height:1.25rem;display:inline-grid;place-items:center;font-size:.75rem;font-family:var(--f-mono);padding:0 4px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pill{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--teal-soft);color:var(--teal);border-radius:999px;padding:4px 8px 4px 11px;font-size:.8125rem;font-weight:700}
+.pill .ico{width:.8125rem;height:.8125rem;stroke-width:2.4}
+.pill.clear{background:none;color:var(--muted);text-decoration:underline;padding:4px 6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.fgo{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));margin:14px -16px calc(-24px - env(safe-area-inset-bottom,0px));padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg);display:grid;grid-template-columns:1fr 2fr;gap:8px;border-top:1px solid var(--line)}
+/* 鄉鎮建議 */
+.suggest{display:flex;flex-direction:column;gap:6px}
+.suggest:not(:empty){margin-top:10px}
+.sugg{display:flex;align-items:center;gap:8px;border:1px dashed var(--teal);background:var(--teal-soft);color:var(--ink);border-radius:12px;padding:9px 12px;text-align:left;font-size:.875rem}
+.sugg .ico{color:var(--teal)}.sugg span{flex:1}.sugg small{color:var(--muted);font-family:var(--f-mono)}
+/* 今晚睡哪 */
+.tonight{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:0;border-radius:16px;padding:12px 14px;background:linear-gradient(120deg,#2b2350,#1f3d34);color:#f6f1e7;text-align:left;box-shadow:var(--shadow)}
+.tonight>.ico{width:1.75rem;height:1.75rem;color:#f5c76e;flex:none}
+.tonight span{flex:1;display:flex;flex-direction:column;min-width:0}
+.tonight b{font-size:1.0625rem}
+.tonight small{font-size:.78rem;opacity:.85}
+.tonight .chev{width:1.125rem;height:1.125rem;opacity:.7}
+.tn{background:var(--surface);border-radius:16px;padding:14px;margin-top:10px;box-shadow:var(--shadow);border-left:5px solid var(--tc)}
+.tn-h{display:flex;gap:12px;align-items:flex-start}
+.tn-h>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tn-h b{font-size:1.0625rem;overflow-wrap:anywhere}
+.tn-s{font-size:.8125rem;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+.rank{flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--tc);color:#fff;display:grid;place-items:center;font-weight:900;font-family:var(--f-mono)}
+.tn ul{margin:8px 0 0;padding-left:20px;font-size:.875rem;display:flex;flex-direction:column;gap:2px}
+.tn li.bad{color:var(--danger);font-weight:700}
+.tn .actions{margin-top:10px}
+/* 特約時段、天氣警示 */
+.pdays{align-items:flex-start}
+.pdays.bad{background:#fde7e1;color:#8c2a17}
+:root[data-theme="dark"] .pdays.bad,:root[data-theme="night"] .pdays.bad{background:#3b1d16;color:#f6b7a6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pdays.bad{background:#3b1d16;color:#f6b7a6}}
+.pdays .ico{margin-top:2px}
+.wxw{display:flex;gap:8px;align-items:flex-start;border-radius:10px;padding:8px 10px;font-size:.84rem;margin-bottom:8px;font-weight:500}
+.wxw .ico{width:1rem;height:1rem;flex:none;margin-top:2px}
+.wxw.hi{background:#fde7e1;color:#8c2a17}
+.wxw.mid{background:var(--accent-soft);color:var(--accent-ink)}
+.wxw.ok{background:var(--teal-soft);color:var(--teal)}
+:root[data-theme="dark"] .wxw.hi,:root[data-theme="night"] .wxw.hi{background:#3b1d16;color:#f6b7a6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wxw.hi{background:#3b1d16;color:#f6b7a6}}
+.sh-sub .tag{margin-left:0}
+/* 足跡 */
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.vrow label{display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--muted)}
+.vrow input{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:5px 8px;color:var(--ink)}
+.lnk{border:0;background:none;color:var(--danger);font-size:.8125rem;text-decoration:underline;padding:4px}
+.stars{display:flex;align-items:center;gap:2px;margin:8px 0}
+.stars button{border:0;background:none;font-size:1.75rem;line-height:1;color:var(--line);padding:2px 3px}
+.stars button[aria-pressed="true"]{color:#f2b01e}
+.stars span{margin-left:8px}
+.visit textarea{width:100%;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:9px 11px;font-size:.9rem;resize:vertical}
+/* 沿路 */
+.notice.route{background:#e3eefc;color:#1d4b8f;align-items:center}
+:root[data-theme="dark"] .notice.route,:root[data-theme="night"] .notice.route{background:#18263a;color:#a8c8f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .notice.route{background:#18263a;color:#a8c8f5}}
+.notice.route .ico{flex:none}
+.nbtns{margin-left:auto;display:flex;gap:6px;flex:none}
+.notice .nbtns button{margin:0}
+.notice.route button{background:#2f80ed;color:#fff}
+.notice.route button.sub{background:none;color:inherit;border:1px solid currentColor}
+.rsearch{display:flex;gap:8px;margin-top:12px}
+.rsearch input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font-size:1rem}
+.rres{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.rrow{display:flex;gap:10px;align-items:center;border:0;background:var(--surface);border-radius:12px;padding:10px 12px;text-align:left;box-shadow:var(--shadow)}
+.rrow .ico{color:var(--teal)}
+.rrow span{display:flex;flex-direction:column;min-width:0}
+.rrow small{color:var(--muted);font-size:.75rem}
+/* 地圖卡片 */
+.mapbox{position:relative}
+.mcarwrap{position:absolute;left:0;right:0;bottom:10px;z-index:500}
+.mcar{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 10%;scrollbar-width:none}
+.mcar::-webkit-scrollbar{display:none}
+.mc{flex:0 0 80%;scroll-snap-align:center;background:var(--surface);color:var(--ink);border:0;border-radius:14px;padding:10px 12px 10px 15px;box-shadow:0 4px 16px rgba(0,0,0,.25);text-align:left;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
+.mc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--tc)}
+.mc-n{font-weight:700;font-size:.95rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mc-s{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--muted)}
+.mc-s b{font-family:var(--f-mono);color:var(--ink);font-weight:500;white-space:nowrap}
+.mc .c-bad{font-size:.75rem}
+.mc.dimmed>:not(.c-bad){opacity:.55}
+.mcx{position:absolute;right:10px;top:-40px;width:34px;height:34px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:.75rem;color:var(--muted);margin:10px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.legend .me-dot{background:#2f80ed;box-shadow:0 0 0 3px rgba(47,128,237,.25)}
+/* 頂部列縮小、回到頂端 */
+.top{transition:padding .2s}
+.top.compact{padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+.top.compact .top-in{gap:8px}
+.top.compact #searchBox,.top.compact .loc{display:none}
+.top.compact .logo{width:28px;height:28px}
+.top.compact .brandrow h1{font-size:1.0625rem}
+.totop{position:fixed;left:max(16px,calc(50vw - 364px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:700;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.iconbtn[aria-pressed="true"]{background:var(--accent);color:#1d1208}
+/* 夜間開車：暖色暗底、低亮度，按鈕加大 */
+:root[data-theme="night"]{
+  --bg:#0c0907; --surface:#17110d; --surface-2:#211913; --ink:#f0d6ae; --muted:#a88a66; --line:#33271e;
+  --brand:#140e0a; --brand-ink:#f0d6ae; --accent:#d9822b; --accent-soft:#3a2412; --accent-ink:#f5c37e;
+  --teal:#d6a35c; --teal-soft:#2c2014; --danger:#ff8a6b; --shadow:0 1px 2px rgba(0,0,0,.5); color-scheme:dark}
+:root[data-theme="night"] .btn.pri{background:var(--accent);color:#1a0f05}
+:root[data-theme="night"] .notice.warn{background:#3b1d16;color:#f6b7a6}
+:root[data-theme="night"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.7) sepia(.45) saturate(.8)}
+:root[data-theme="night"] .tonight{background:linear-gradient(120deg,#2a1a0e,#1c140e);color:var(--ink)}
+:root[data-theme="night"] .tag.new{background:#b8392f;border-color:#b8392f}
+:root[data-theme="night"] .btn{padding:13px 18px}
+@media (min-width:360px){:root[data-theme="night"] .iconbtn{width:44px;height:44px}}
+:root[data-theme="night"] .card{padding-top:15px;padding-bottom:15px}
+:root[data-theme="night"] .chip,:root[data-theme="night"] .fbtn,:root[data-theme="night"] .sel{padding-top:9px;padding-bottom:9px}
+:root[data-theme="night"] .views button{padding:9px 13px}
+:root[data-theme="night"] .splash{background:#140e0a}
+:root[data-theme="dark"] .leaflet-tile-pane{filter:brightness(.8) contrast(1.05)}
+/* 頂部列要在整頁捲動時都固定：body 不能鎖死一個螢幕高 */
+body{height:auto;min-height:100%}
+/* 篩選列一行排完：地區選單可縮，窄螢幕時清單／地圖只留圖示 */
+.bar{flex-wrap:nowrap}
+.bar .sel{min-width:0;max-width:46vw;text-overflow:ellipsis}
+#region{flex:0 1 auto}
+@media (max-width:480px){.views .vt{display:none}.views button{padding:7px 10px}}
+.fbtn,.views{flex:none;white-space:nowrap}
+.views{margin-left:auto}
+@media (max-width:379px){.bar{flex-wrap:wrap}}
+/* 地圖模式：地圖高度剛好填滿畫面；卡片出現時收起新增按鈕 */
+#map{height:var(--maph,calc(100dvh - 330px))}
+body.carshow .fab{display:none}
+@media (max-width:359px){.logo{display:none}}
+.brandrow h1{white-space:nowrap}
+html[data-fs="l"] .bar{flex-wrap:wrap}
+body.mapview #btnTonight,body.routeview #btnTonight{display:none}
+.fsseg.th{grid-template-columns:repeat(4,1fr)}
+.fsseg.th button{font-size:.8125rem!important;padding:9px 0}
+html[data-fs="l"] .c-sub .how{margin-left:0}
+html[data-fs="l"] .fsseg.th{grid-template-columns:1fr 1fr}
+html[data-fs="l"] .fgo{grid-template-columns:1fr}
+html[data-fs="l"] .mc{flex-basis:88%}
+@media (max-width:359px){.c-sub .how{margin-left:0}.fsseg.th{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -309,6 +481,12 @@ html[data-fs="l"] .fab .ico{width:26px;height:26px}
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+ <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+ <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></symbol>
 </svg>
 
@@ -324,10 +502,10 @@ html[data-fs="l"] .fab .ico{width:26px;height:26px}
     <div class="loc wait" id="loc"><span class="dot"></span><span id="locText">定位中…</span></div>
    </div>
    <button class="iconbtn" id="btnLocate" aria-label="重新定位"><svg class="ico"><use href="#i-gps"/></svg></button>
-   <button class="iconbtn" id="btnTips" aria-label="車泊守則"><svg class="ico"><use href="#i-book"/></svg></button>
+   <button class="iconbtn" id="btnNight" aria-label="夜間開車模式" aria-pressed="false"><svg class="ico"><use href="#i-moon"/></svg></button>
    <button class="iconbtn" id="btnSettings" aria-label="設定"><svg class="ico"><use href="#i-gear"/></svg></button>
   </div>
-  <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜尋地點、縣市、類型…" autocomplete="off" enterkeyhint="search"></label>
+  <label class="search" id="searchBox"><svg class="ico"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜尋地點、縣市、類型…" autocomplete="off" enterkeyhint="search"></label>
   <div class="seg" role="group" aria-label="分類" id="seg">
    <button data-cat="all" aria-pressed="true">全部 <span class="n" id="n-all"></span></button>
    <button data-cat="partner" aria-pressed="false">車床天地特約 <span class="n" id="n-partner"></span></button>
@@ -338,33 +516,41 @@ html[data-fs="l"] .fab .ico{width:26px;height:26px}
 </header>
 
 <main>
- <div class="chips" id="chips" role="group" aria-label="設施篩選"></div>
  <div class="bar">
-  <select class="sel" id="kind" aria-label="類型"></select>
+  <button class="fbtn" id="btnFilter" aria-label="篩選條件"><svg class="ico"><use href="#i-filter"/></svg>篩選<span class="fc" id="fcount"></span></button>
   <select class="sel" id="region" aria-label="地區"></select>
   <select class="sel" id="town" aria-label="鄉鎮" hidden></select>
   <select class="sel" id="radius" aria-label="距離">
-   <option value="10">10 km 內</option><option value="30" selected>30 km 內</option><option value="50">50 km 內</option><option value="100">100 km 內</option><option value="0">不限距離</option>
+   <option value="10">10 km</option><option value="30" selected>30 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="0">不限距離</option>
+  </select>
+  <select class="sel" id="corr" aria-label="離路線距離" hidden>
+   <option value="2">離路線 2 km</option><option value="5">離路線 5 km</option><option value="10">離路線 10 km</option>
   </select>
   <div class="views" role="group" aria-label="檢視">
-   <button data-view="list" aria-pressed="true"><svg class="ico"><use href="#i-list"/></svg>清單</button>
-   <button data-view="map" aria-pressed="false"><svg class="ico"><use href="#i-map"/></svg>地圖</button>
+   <button data-view="list" aria-pressed="true" aria-label="清單"><svg class="ico"><use href="#i-list"/></svg><span class="vt">清單</span></button>
+   <button data-view="map" aria-pressed="false" aria-label="地圖"><svg class="ico"><use href="#i-map"/></svg><span class="vt">地圖</span></button>
   </div>
  </div>
+ <div class="pills" id="pills" hidden></div>
  <div id="notice"></div>
+ <div id="suggest" class="suggest"></div>
+ <button class="tonight" id="btnTonight"><svg class="ico"><use href="#i-moon"/></svg><span><b>今晚睡哪？</b><small id="tnSub"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
  <div class="summary"><h2 id="sumTitle">附近的車泊點</h2><small id="sumSub"></small></div>
  <section class="list" id="list" aria-live="polite"></section>
- <section id="mapWrap" hidden><div id="map"></div><p class="mapnote">橘點＝車床天地特約　綠點＝一般　藍點＝你的位置　長按地圖可新增泊點</p></section>
+ <section id="mapWrap" hidden><div class="mapbox"><div id="map"></div>
+  <div class="mcarwrap" id="mcarWrap" hidden><button class="mcx" id="mcarX" aria-label="關閉卡片"><svg class="ico"><use href="#i-x"/></svg></button><div class="mcar" id="mcar"></div></div></div>
+  <p class="legend" id="legend"></p><p class="mapnote">點地圖上的點看卡片，左右滑看附近其他點；粗框為特約；長按地圖可新增泊點</p></section>
  <p class="foot" id="foot"></p>
  <p class="foot ver"><span id="ver"></span></p>
 </main>
 
+<button class="totop" id="toTop" hidden aria-label="回到頂端"><svg class="ico"><use href="#i-up"/></svg></button>
 <button class="btn acc fab" id="btnAdd" aria-label="新增泊點"><svg class="ico"><use href="#i-plus"/></svg><span class="lbl">新增泊點</span></button>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=1.2.0"></script>
+<script src="app.js?v=1.3.0"></script>
 </body>
 </html>

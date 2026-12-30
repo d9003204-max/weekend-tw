@@ -1,4 +1,4 @@
-# 車泊地圖 v1.2.0
+# 車泊地圖 v1.3.0
 
 全台車泊點 PWA：開啟即定位，列出附近可車泊的地點，依「車床天地特約／一般」分類，再依廁所、水源、淋浴、電源、搭帳、雨棚、免費等條件篩選。iPhone Safari「加入主畫面」即可當 App 使用。
 
@@ -12,7 +12,19 @@
 - 離線可開啟（Service Worker 快取），離線時顯示提示；地圖圖磚最多快取 600 張
 - 新版本背景下載，畫面上方提示「立即更新」才切換
 - 首次使用導覽、關於頁（隱私、免責、更新紀錄）、分享 App、泊點分享連結（`?spot=id`）
-- 主畫面捷徑（Android）：附近特約棧點（`?cat=partner&kind=park`）、附近澡點（`?kind=bath`）
+- 主畫面捷徑（Android）：今晚睡哪（`?tonight`）、附近特約棧點（`?cat=partner&kind=park`）、附近澡點（`?kind=bath`）
+- 卡片依類型上色（特約棧點橘、一般泊點綠、澡點紫、住宿棕、餐飲店家紅），清單與地圖一致；名稱、距離放大，只列最重要的 4 項設施
+- 篩選收進「篩選」面板，已選條件以標籤顯示在清單上方，可一鍵移除
+- 地圖點選後下方出現卡片，左右滑看附近其他點
+- 夜間開車模式（右上角月亮或設定 → 外觀）：暖色暗底、地圖變暗、按鈕加大
+- 今晚睡哪？（`?tonight`）：依位置、設施、特約時段、篩選條件、收藏與足跡評分推薦 3 處
+- 今晚平日／假日：依政府行政機關辦公日曆（`spots.json` 的 `cal`）判斷，隔天放假的晚上算假日；再比對特約時段（`wd`／`hd` 旗標與名稱中的「週日到週四」等），不適用的點標灰，可篩選「今晚特約適用」
+- 收藏異動提醒：資料更新後，收藏的地點改名、取消特約、特約時段改變或被移除時跳出提示
+- 新加入的地點（近 21 天，`since` 欄位）標示「新」，可篩選只看新點
+- 沿路找點：輸入目的地（本機鄉鎮與泊點名稱＋OpenStreetMap Nominatim），以 OSRM 路線列出兩側 2／5／10 km 內的地點，依沿路順序，開過的路段自動略過
+- 我的足跡：標記去過、日期、1–5 星、心得，納入備份
+- 天氣警示：今晚 18:00–隔日 07:00 的低溫、降雨機率、陣風、雷雨提醒
+- 往下捲動時頂部列縮小、回到頂端按鈕；搜尋縣市或鄉鎮名稱可直接跳到該區
 - 指定中心點（`?at=緯度,經度&n=名稱`）：「週末去哪玩」活動卡的「🚐 車泊」用來查活動場地附近的泊點；按「重新定位」改回目前位置
 
 ## 資料
@@ -23,6 +35,7 @@
 鄉鎮市區以內政部 1:1 萬鄉鎮界線（npm 套件 taiwan-atlas）做點落區判斷，落在海上的漁港、海灘取最近鄉鎮。
 
 **自動更新**：`.github/workflows/update-carcamp.yml` 每週四 03:41（台灣時間）執行 `build.py`，資料有變化才 commit，GitHub Pages 隨即重新發佈；也可在 GitHub 的 Actions 頁面按「Run workflow」手動更新。
+每次更新同時記錄新地點第一次出現的日期（`since`，改名者沿用舊日期），並從 [ruyut/TaiwanCalendar](https://github.com/ruyut/TaiwanCalendar) 取今明兩年的國定假日、補假與補班日（`cal`；抓不到時沿用舊的）。
 安全機制：新資料筆數比原本少超過 20% 會中止（避免地圖暫時異常把資料清空）；內容沒變化時維持原版本日期。泊點 id 由名稱＋座標產生，改名時以 `alias` 對照表自動搬移使用者收藏。
 
 手動更新：`python3 carcamp/data/build.py`（需能連到 www.google.com 與 registry.npmjs.org），再 commit `spots.json`。
@@ -32,4 +45,4 @@
 設施由說明文字自動判讀；特約棧點依通規視為提供水廁。資料著作權屬車床天地與原貢獻者，公開散布前請先取得同意。
 
 ## 第三方
-Leaflet 1.9.4（BSD-2，`vendor/leaflet/`）、地圖圖磚 © OpenStreetMap、天氣 Open-Meteo、開車距離 OSRM（router.project-osrm.org）、鄉鎮界線 taiwan-atlas（MIT，資料來源內政部）。
+Leaflet 1.9.4（BSD-2，`vendor/leaflet/`）、地圖圖磚 © OpenStreetMap、天氣 Open-Meteo、開車距離 OSRM（router.project-osrm.org）、鄉鎮界線 taiwan-atlas（MIT，資料來源內政部）、地名搜尋 OpenStreetMap Nominatim、辦公日曆 ruyut/TaiwanCalendar（資料來源行政院人事行政總處）。
