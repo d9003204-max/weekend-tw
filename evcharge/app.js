@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.5.1";
+const VERSION = "1.5.2";
 const RELEASED = "2026-12-30";
 const CHANGELOG = [
+  ["1.5.2", "2026-12-30", "修正「官方資料已收錄」誤判：除了距離，槍頭種類、快慢充與功率也要相符才會提醒，慢充站不會再被當成你新增的快充站"],
   ["1.5.1", "2026-12-30", "自己新增的充電站，官方資料也收錄時會提醒，可一鍵刪除並改看官方資料"],
   ["1.5.0", "2026-12-29", "顯示充電費用：每個站列出每度／每分鐘價格（快充、慢充分開），可依「費用低」排序；試算充電費會自動帶入該站費率；自己新增的站也可以填費用"],
   ["1.4.2", "2026-12-09", "新增充電站時可以在上方輸入地址，地圖會移到那裡；也可以直接點地圖選位置，地址自動帶入"],
@@ -1134,7 +1135,13 @@ function closeSheet() {
 /* ---------- 自己新增的充電站（只存在本機） ---------- */
 const myStations = () => store.get("mine", []).map(x => finish({ ...x, conns: x.conns.map(c => ({ ...c })), src: "my", pay: [], photos: [], live: null }));
 const myNear = (c, r) => myStations().filter(x => meters(c, x) <= r);
-// 自己新增的站，官方資料（TDX／OSM／OCM）也收錄了：80 m 內且營運公司不衝突，或 300 m 內且營運公司相同 → 提醒可以刪除
+// 充電槍是否相符：至少一種接頭的種類、快慢充都相同，且功率（兩邊都有時）相差不到一倍；任一邊沒有接頭資料時回傳 null（無法判斷）
+function connMatch(a, b) {
+  if (!a.conns?.length || !b.conns?.length) return null;
+  return a.conns.some(p => b.conns.some(q => p.t === q.t && !!p.dc === !!q.dc && (!p.kw || !q.kw || Math.max(p.kw, q.kw) < 2 * Math.min(p.kw, q.kw))));
+}
+// 自己新增的站，官方資料（TDX／OSM／OCM）也收錄了：80 m 內且營運公司不衝突，或 300 m 內且營運公司相同，
+// 而且充電槍相符（沒有接頭資料時，營運公司必須相同）→ 提醒可以刪除
 function markDup(list) {
   const off = list.filter(x => x.src !== "my");
   const co = x => (x.company || brandOf(x.name) || "").toLowerCase();
@@ -1144,11 +1151,12 @@ function markDup(list) {
     for (const o of off) {
       const d = meters(m, o);
       const cm = co(m), cx = co(o), same = cm && cm === cx, clash = cm && cx && cm !== cx;
-      if (d < bd && ((d <= 80 && !clash) || (d <= 300 && same))) { bd = d; best = o; }
+      const cn = connMatch(m, o);
+      if (d < bd && ((d <= 80 && !clash) || (d <= 300 && same)) && (cn ?? same)) { bd = d; best = o; }
     }
     m.dup = best ? { id: best.id, name: best.name, d: Math.round(bd), src: best.src } : null;
     const dups = store.get("mineDup", {});
-    if (best && !dups[m.id]) { dups[m.id] = Date.now(); store.set("mineDup", dups); setTimeout(() => toast(`「${m.name}」官方資料已收錄，可以刪除自己新增的那筆`), 1200); }
+    if (best && dups[m.id] !== best.id) { dups[m.id] = best.id; store.set("mineDup", dups); setTimeout(() => toast(`「${m.name}」官方資料已收錄，可以刪除自己新增的那筆`), 1200); }
   }
   return list;
 }
