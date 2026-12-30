@@ -3,9 +3,10 @@
  *      ＋ OpenStreetMap（Overpass API，全球可用，補足 TDX 沒有的站點）
  * 純前端、無後端；個人資料（我的車、收藏、充電紀錄、金鑰）只存在本機 localStorage。 */
 "use strict";
-const VERSION = "1.5.0";
-const RELEASED = "2026-12-29";
+const VERSION = "1.5.1";
+const RELEASED = "2026-12-30";
 const CHANGELOG = [
+  ["1.5.1", "2026-12-30", "自己新增的充電站，官方資料也收錄時會提醒，可一鍵刪除並改看官方資料"],
   ["1.5.0", "2026-12-29", "顯示充電費用：每個站列出每度／每分鐘價格（快充、慢充分開），可依「費用低」排序；試算充電費會自動帶入該站費率；自己新增的站也可以填費用"],
   ["1.4.2", "2026-12-09", "新增充電站時可以在上方輸入地址，地圖會移到那裡；也可以直接點地圖選位置，地址自動帶入"],
   ["1.4.1", "2026-12-09", "修正 TDX 充電站要等很久才出現：站點先列出，即時空槍數隨後補上"],
@@ -681,7 +682,7 @@ async function load(opts = {}) {
   let tdxDone = false;
   setTimeout(() => {
     if (tdxDone || seq !== loadSeq) return;
-    state.all = merge(osm, [], ocm).concat(myNear(c, r)); state.all.forEach(x => x.d = meters(c, x));
+    state.all = markDup(merge(osm, [], ocm).concat(myNear(c, r))); state.all.forEach(x => x.d = meters(c, x));
     state.loading = false; state.tdxPending = true; render();
   }, 1500);
   const t = await Promise.allSettled([tdxP]).then(a => a[0]);
@@ -691,7 +692,7 @@ async function load(opts = {}) {
   state.ocmErr = oc.status === "rejected";
   state.osmErr = o.status === "rejected";
   if (o.status === "rejected" && !tdxs.length && !ocm.length) state.err = navigator.onLine ? "充電站資料暫時連不上（OpenStreetMap 伺服器忙碌" + (tdx.status === "ok" ? "" : "，TDX 也" + (tdxKeys() ? "連不上" : "需要金鑰")) + "），請稍後按「重試」" : "目前離線，無法查詢";
-  state.all = merge(osm, tdxs, ocm).concat(myNear(c, r));
+  state.all = markDup(merge(osm, tdxs, ocm).concat(myNear(c, r)));
   state.all.forEach(x => x.d = meters(c, x));
   state.loading = false; state.loadedAt = Date.now(); state.loadCenter = c; state.fetchR = r;
   setTimeout(refreshLive, 50);
@@ -899,7 +900,7 @@ function cardHTML(x, i) {
       <div class="meta">${x.addr ? `<span>${esc(x.addr)}</span>` : ""}</div>
       <div class="conns">${connChips(x)}</div>
       ${(() => { const ri = rateInfo(x); return ri ? `<div class="price${ri.free ? " free" : ""}">💲 ${esc(ri.short)}</div>` : ""; })()}
-      <div class="tags">${tagsOf(x)}</div>
+      <div class="tags">${x.dup ? `<span class="tag g">✓ 官方已收錄，可刪除這筆</span>` : x.src === "my" ? `<span class="tag">我新增的</span>` : ""}${tagsOf(x)}</div>
     </div>
     <div class="cside">
       <div class="dist">${main}<small>${sub}</small></div>
@@ -992,7 +993,7 @@ function render(quiet) {
 }
 
 /* ---------- 詳細資料 ---------- */
-const findItem = id => (id.startsWith("my:") ? myStations().find(x => x.id === id) : null) || state.all.find(x => x.id === id) || state.route?.stations?.find(x => x.id === id) || store.get("favs", {})[id] || null;
+const findItem = id => state.all.find(x => x.id === id) || (id.startsWith("my:") ? myStations().find(x => x.id === id) : null) || state.route?.stations?.find(x => x.id === id) || store.get("favs", {})[id] || null;
 function navUrl(x, app = settings.nav) {
   const ll = `${x.lat},${x.lng}`;
   if (app === "apple") return `https://maps.apple.com/?daddr=${ll}&dirflg=d&q=${encodeURIComponent(x.name || "")}`;
@@ -1037,6 +1038,8 @@ function openDetail(id) {
   if (x.web) kv.push(["網站", `<a href="${esc(x.web)}" target="_blank" rel="noopener">開啟</a>`]);
   openSheet(`
     <div class="shead"><h2>${esc(x.name)}</h2><button class="x" data-close aria-label="關閉">${ico("x")}</button></div>
+    ${x.dup ? `<div class="sec notice"><b>✓ 官方資料已收錄這個站</b><div class="dim" style="margin:4px 0 10px">「${esc(x.dup.name)}」（${{ tdx: "交通部 TDX", osm: "OpenStreetMap", ocm: "Open Charge Map" }[x.dup.src]}，相距 ${x.dup.d} m）有即時空槍數與正式資料。確認是同一個站，就可以刪除自己新增的這筆。</div>
+      <div class="btns"><button class="btn" id="dDupView">看官方資料</button><button class="btn pri" id="dDupDel">刪除我新增的</button></div></div>` : ""}
     <div class="sec">
       <div class="big">
         ${l ? `<div><div class="n" style="color:${l.free ? "var(--ok)" : l.fault === l.total ? "var(--bad)" : "var(--warn)"}">${l.free ? l.free : l.fault === l.total ? "故障" : "滿"}</div><div class="dim">${l.free ? `槍可用／共 ${l.total} 槍` : l.fault === l.total ? "全部故障" : `全部使用中（共 ${l.total} 槍）`}</div></div>`
@@ -1069,6 +1072,10 @@ function openDetail(id) {
     <div class="btns"><button class="btn" id="dShare">${ico("share")}分享</button><button class="btn" id="dMap">${ico("map")}在地圖上看</button></div>
     ${x.src === "my" ? `<div class="btns" style="margin-top:10px"><button class="btn" id="dEdit">${ico("note")}編輯</button><button class="btn danger" id="dDel">刪除</button></div>` : ""}
     <p class="dim" style="text-align:center;margin-top:12px">資料來源：${{ tdx: "交通部 TDX", osm: "OpenStreetMap", ocm: "Open Charge Map", my: "我自己新增（只存在這支手機）" }[x.src]} · 費率與狀態以現場為準</p>`);
+  if (x.dup) {
+    $("#dDupView").onclick = () => openDetail(x.dup.id);
+    $("#dDupDel").onclick = () => { const to = x.dup.id; saveMy(myStations().filter(y => y.id !== x.id)); toast("已刪除，改看官方資料"); openDetail(to); };
+  }
   if (x.src === "my") {
     $("#dEdit").onclick = () => openMyForm(x);
     $("#dDel").onclick = () => { if (!confirm(`刪除「${x.name}」？`)) return; saveMy(myStations().filter(y => y.id !== x.id)); closeSheet(); toast("已刪除"); };
@@ -1127,9 +1134,27 @@ function closeSheet() {
 /* ---------- 自己新增的充電站（只存在本機） ---------- */
 const myStations = () => store.get("mine", []).map(x => finish({ ...x, conns: x.conns.map(c => ({ ...c })), src: "my", pay: [], photos: [], live: null }));
 const myNear = (c, r) => myStations().filter(x => meters(c, x) <= r);
+// 自己新增的站，官方資料（TDX／OSM／OCM）也收錄了：80 m 內且營運公司不衝突，或 300 m 內且營運公司相同 → 提醒可以刪除
+function markDup(list) {
+  const off = list.filter(x => x.src !== "my");
+  const co = x => (x.company || brandOf(x.name) || "").toLowerCase();
+  for (const m of list) {
+    if (m.src !== "my") continue;
+    let best = null, bd = 1e9;
+    for (const o of off) {
+      const d = meters(m, o);
+      const cm = co(m), cx = co(o), same = cm && cm === cx, clash = cm && cx && cm !== cx;
+      if (d < bd && ((d <= 80 && !clash) || (d <= 300 && same))) { bd = d; best = o; }
+    }
+    m.dup = best ? { id: best.id, name: best.name, d: Math.round(bd), src: best.src } : null;
+    const dups = store.get("mineDup", {});
+    if (best && !dups[m.id]) { dups[m.id] = Date.now(); store.set("mineDup", dups); setTimeout(() => toast(`「${m.name}」官方資料已收錄，可以刪除自己新增的那筆`), 1200); }
+  }
+  return list;
+}
 function saveMy(list) {
   store.set("mine", list.map(({ id, name, lat, lng, company, addr, hours, rate, note, conns }) => ({ id, name, lat, lng, company, addr, hours, rate, note, conns })));
-  if (state.center) { state.all = state.all.filter(x => x.src !== "my").concat(myNear(state.center, state.fetchR || state.radius)); state.all.forEach(x => x.d = meters(state.center, x)); }
+  if (state.center) { state.all = markDup(state.all.filter(x => x.src !== "my").concat(myNear(state.center, state.fetchR || state.radius))); state.all.forEach(x => x.d = meters(state.center, x)); }
   render(true); if (state.tab === "More") renderMore();
 }
 // 第一步：在地圖上把十字對準充電站
@@ -1431,7 +1456,7 @@ async function runRoute() {
       tdxs = await fetchTDXFor([...codes], s => s.y > box.s && s.y < box.n && s.x > box.w && s.x < box.e && near({ lat: s.y, lng: s.x }).d <= corridor);
     }
     const seen = new Set();
-    const all = merge(osm.filter(o => !seen.has(o.id) && seen.add(o.id)), tdxs).concat(myStations().filter(x => near(x).d <= corridor));
+    const all = merge(osm.filter(o => !seen.has(o.id) && seen.add(o.id)), tdxs).concat(myStations().filter(x => near(x).d <= corridor)); markDup(all);
     for (const x of all) { const n = near(x); x.off = n.d; x.along = n.along; x.d = meters(from, x); }
     state.route = { from, to, line, samples, km: rt.distance / 1000, min: rt.duration / 60, stations: all.filter(x => x.off <= corridor) };
   } catch (e) {
@@ -1606,7 +1631,7 @@ function renderMore() {
   v.innerHTML = `
     <div class="sec"><h3>★ 收藏的充電站</h3>${favs.length ? favs.map(x => `<div class="log" data-fid="${esc(x.id)}" style="cursor:pointer"><div class="grow"><b>${esc(x.name)}</b><div class="dim">${state.pos ? fmtDist(x.d) + " · " : ""}${esc(x.addr || "")}</div></div><button class="go" data-fgo="${esc(x.id)}" aria-label="導航">${ico("nav")}</button></div>`).join("") : `<div class="dim">在充電站詳細頁按「收藏」，常去的站就會出現在這裡。</div>`}</div>
 
-    <div class="sec"><h3>＋ 我新增的充電站</h3>${myStations().length ? myStations().map(x => `<div class="log" data-fid="${esc(x.id)}" style="cursor:pointer"><div class="grow"><b>${esc(x.name)}</b><div class="dim">${esc([x.company, x.addr].filter(Boolean).join(" · "))}</div></div><button class="go" data-fgo="${esc(x.id)}" aria-label="導航">${ico("nav")}</button></div>`).join("") : `<div class="dim">資料裡找不到的站（例如新開的快充站），可以自己加進來。</div>`}
+    <div class="sec"><h3>＋ 我新增的充電站</h3>${myStations().length ? myStations().map(x => `<div class="log" data-fid="${esc(x.id)}" style="cursor:pointer"><div class="grow"><b>${esc(x.name)}</b><div class="dim">${esc([x.company, x.addr].filter(Boolean).join(" · "))}</div>${state.all.find(y => y.id === x.id)?.dup ? `<div style="color:var(--ok);font-weight:700;font-size:.85rem">✓ 官方已收錄，可刪除</div>` : ""}</div><button class="go" data-fgo="${esc(x.id)}" aria-label="導航">${ico("nav")}</button></div>`).join("") : `<div class="dim">資料裡找不到的站（例如新開的快充站），可以自己加進來。</div>`}
       <div class="btns" style="margin-top:10px"><button class="btn" id="sAddMy">＋ 新增充電站</button></div></div>
 
     <div class="sec"><h3>Aa 字體大小</h3>${fsPickerHTML()}<div class="preview">這是目前的字體大小，看起來舒服就可以了。</div></div>
