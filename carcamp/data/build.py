@@ -277,6 +277,24 @@ def dedupe(spots):
     return out
 
 
+def fetch_calendar(years):
+    """政府行政機關辦公日曆（ruyut/TaiwanCalendar）：只記下例外日，
+    off＝平日放假（國定假日、補假），work＝週末補班。App 用來判斷今晚是平日還是假日。"""
+    off, work = [], []
+    for y in years:
+        url = f"https://raw.githubusercontent.com/ruyut/TaiwanCalendar/master/data/{y}.json"
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r: days = json.load(r)
+        except Exception as e:
+            print("行事曆略過:", y, e); continue
+        for d in days:
+            ds = f"{d['date'][:4]}-{d['date'][4:6]}-{d['date'][6:]}"
+            weekend = datetime.date.fromisoformat(ds).weekday() >= 5
+            if d["isHoliday"] and not weekend: off.append(ds)
+            elif not d["isHoliday"] and weekend: work.append(ds)
+    return {"off": off, "work": work}
+
+
 def fetch(mid, path):
     url = f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1"
     with urllib.request.urlopen(url, timeout=120) as r, open(path, "wb") as f:
@@ -307,13 +325,30 @@ if __name__ == "__main__":
             for k, v in old.items(): alias.setdefault(k, alias.get(v, v))
         except Exception as e:
             print("alias 略過:", e)
+    # since：第一次出現在資料中的日期，App 據此標示「新」。改名（有 alias）的沿用舊日期
+    today = datetime.date.today().isoformat()
+    if os.path.exists(old_path):
+        try:
+            old_spots = {o["id"]: o for o in json.load(open(old_path, encoding="utf-8")).get("spots", [])}
+            renamed = {}
+            for o_id, n_id in alias.items():
+                if o_id in old_spots: renamed[n_id] = old_spots[o_id]
+            for s in spots:
+                o = old_spots.get(s["id"]) or renamed.get(s["id"])
+                if o is None: s["since"] = today
+                elif o.get("since"): s["since"] = o["since"]
+        except Exception as e:
+            print("since 略過:", e)
+    y = datetime.date.today().year
+    cal = fetch_calendar([y, y + 1])
     data = {
-        "version": datetime.date.today().isoformat(),
+        "version": today,
         "source": {"name": "車床天地", "partnerMap": "https://lihi.cc/0gOg6", "allMap": "https://lihi.cc/PFepV",
                    "site": "https://bedincar.tw/", "group": "https://facebook.com/groups/bedincar/"},
         "note": "資料整理自車床天地公開地圖，設施由說明文字自動判讀，實際情況與特約內容請以現場及官方公告為準。",
         "spots": spots,
         "alias": alias,
+        "cal": cal,
     }
     old = {}
     if os.path.exists(old_path):
@@ -326,6 +361,7 @@ if __name__ == "__main__":
         print("泊點資料沒有變化，維持版本", old.get("version"))
         data["version"] = old.get("version", data["version"])
         data["alias"] = old.get("alias", alias)
+    if not cal["off"] and old.get("cal"): data["cal"] = old["cal"]  # 行事曆抓不到時沿用舊的
     with open(old_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     from collections import Counter
