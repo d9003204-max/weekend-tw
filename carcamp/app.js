@@ -2,9 +2,10 @@
 /* 車泊地圖 — 開啟即定位，列出附近車泊點。
    資料：data/spots.json（由 data/build.py 從車床天地公開地圖轉出），另合併使用者自建泊點（存於本機）。 */
 
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const RELEASED = "2026-12-30";
 const CHANGELOG = [
+  ["1.3.1", "2026-12-30", ["修正：往上滑到「今晚睡哪？」附近時頂部列不停跳動"]],
   ["1.3.0", "2026-12-30", [
     "卡片重新設計：名稱與距離放大，只列最重要的設施",
     "依類型上色：特約棧點橘、一般泊點綠、澡點紫、住宿棕、餐飲店家紅，清單與地圖一致",
@@ -1222,12 +1223,16 @@ function setupOffline() {
 // 往下捲動時頂部列縮小、出現回到頂端
 function setupScroll() {
   let lastY = scrollY;
-  const top = $(".top");
+  const top = $(".top"), wrap = $("#topwrap");
+  // 墊高空間＝展開時的頂部列高度（縮小時維持不變，內容就不會移動）
+  const setH = () => { if (!top.classList.contains("compact")) document.documentElement.style.setProperty("--toph", wrap.offsetHeight + "px"); };
+  new ResizeObserver(setH).observe(wrap); setH();
   addEventListener("scroll", () => {
-    const y = scrollY;
-    if (y > 160 && y > lastY + 8) { top.classList.add("compact"); lastY = y; }
-    else if (y < 60 || y < lastY - 24) { top.classList.remove("compact"); lastY = y; }
-    else if (y > lastY) lastY = y;
+    const y = scrollY, c = top.classList.contains("compact");
+    // 往下捲才縮小；要明顯往上滑（60px）或回到頂端附近才展開，手指小幅晃動不會來回切換
+    if (!c && y > 200 && y > lastY + 10) { top.classList.add("compact"); lastY = y; }
+    else if (c && (y < 80 || y < lastY - 60)) { top.classList.remove("compact"); lastY = y; }
+    else if (c ? y > lastY : y < lastY) lastY = y;
     $("#toTop").hidden = y < 900;
   }, { passive: true });
   $("#toTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
